@@ -1,0 +1,110 @@
+package cat.inslaferreria.tello.server
+
+import cat.inslaferreria.tello.common.Log
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.Closeable
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.InetAddress
+import java.net.SocketTimeoutException
+import java.nio.charset.StandardCharsets
+import java.util.concurrent.atomic.AtomicBoolean
+
+class DroneException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+/**
+ * RA3 · Canal UDP Servidor → Dron (port 8889).
+ *
+ * És l'únic punt del broker que parla amb el dron. Un [Mutex] serialitza les
+ * ordres: el Tello només processa una ordre alhora i així les respostes UDP
+ * no es poden barrejar entre corrutines (pilot, watchdog, apagada...).
+ */
+class DroneLink(
+    host: String,
+    private val port: Int,
+) : Closeable {
+
+    private val address: InetAddress = InetAddress.getByName(host)
+    private val socket = DatagramSocket()
+    private val mutex = Mutex()
+
+    /** Estat de vol segons les ordres acceptades pel dron. */
+    val flying = AtomicBoolean(false)
+
+    val target = "$host:$port"
+
+    /** Entra en mode SDK. Cal fer-ho abans de qualsevol altra ordre. */
+    suspend fun enterSdkMode() {
+        val response = send("command")
+        if (!response.equals("ok", ignoreCase = true)) {
+            throw DroneException("El dron no ha acceptat el mode SDK: '$response'")
+        }
+    }
+
+    /**
+     * Envia una ordre i retorna la resposta del dron.
+     * Llença [DroneException] si no hi ha resposta o el dron retorna un error.
+     */
+    suspend fun send(command: String): String = mutex.withLock {
+        val response = withContext(Dispatchers.IO) {
+            drainStaleResponses()
+            val payload = command.toByteArray(StandardCharsets.UTF_8)
+            socket.soTimeout = timeoutFor(command)
+            socket.send(DatagramPacket(payload, payload.size, address, port))
+            Log.debug(TAG, "-> $command")
+
+            val buffer = ByteArray(1024)
+            val packet = DatagramPacket(buffer, buffer.size)
+            try {
+                socket.receive(packet)
+            } catch (e: SocketTimeoutException) {
+                throw DroneException("Sense resposta del dron a '$command' (${socket.soTimeout} ms)", e)
+            }
+            String(packet.data, packet.offset, packet.length, StandardCharsets.UTF_8).trim()
+        }
+        Log.debug(TAG, "<- $response")
+
+        if (response.startsWith("error", ignoreCase = true)) {
+            throw DroneException("El dron ha respost '$response' a '$command'")
+        }
+        updateFlightState(command)
+        response
+    }
+
+    /** Descarta respostes endarrerides d'ordres anteriors que van exhaurir el temps. */
+    private fun drainStaleResponses() {
+        socket.soTimeout = 1
+        val buffer = ByteArray(1024)
+        while (true) {
+            try {
+                socket.receive(DatagramPacket(buffer, buffer.size))
+            } catch (_: SocketTimeoutException) {
+                return
+            }
+        }
+    }
+
+    private fun updateFlightState(command: String) {
+        when (command.substringBefore(' ').lowercase()) {
+            "takeoff" -> flying.set(true)
+            "land", "emergency" -> flying.set(false)
+        }
+    }
+
+    private fun timeoutFor(command: String): Int = when (command.substringBefore(' ').lowercase()) {
+        "takeoff", "land" -> 20_000
+        "up", "down", "left", "right", "forward", "back", "cw", "ccw", "flip", "go", "curve" -> 15_000
+        else -> 5_000
+    }
+
+    override fun close() {
+        socket.close()
+    }
+
+    private companion object {
+        const val TAG = "UDP-8889"
+    }
+}
