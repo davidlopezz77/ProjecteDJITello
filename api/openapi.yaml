@@ -58,6 +58,113 @@ paths:
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
 
+  /history:
+    get:
+      tags: [historial]
+      summary: Historial d'ordres
+      description: Registre cronològic (de més antic a més recent) de les ordres executades, rebutjades o fallides, amb marca de temps i identificadors.
+      operationId: getHistory
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Retorna només les darreres N entrades.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+      responses:
+        '200':
+          description: Llista d'entrades de l'historial
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/History'
+              example:
+                total: 2
+                entries:
+                  - id: 7
+                    timestamp: '2026-12-16T20:30:10.512Z'
+                    username: pilot1
+                    clientId: C001
+                    command: takeoff
+                    status: EXECUTED
+                    detail: ok
+                  - id: 8
+                    timestamp: '2026-12-16T20:30:12.004Z'
+                    username: pilot2
+                    clientId: C002
+                    command: land
+                    status: REJECTED
+                    detail: token no vàlid o caducat
+        '400':
+          description: Paràmetre `limit` incorrecte
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /telemetry:
+    get:
+      tags: [telemetria]
+      summary: Darrera telemetria del dron
+      description: Darrera captura d'estat rebuda pel port UDP 8890 (bateria, alçada, temperatures, velocitat...).
+      operationId: getTelemetry
+      responses:
+        '200':
+          description: Darrera captura
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Telemetry'
+              example:
+                timestamp: '2026-12-16T20:30:15.100Z'
+                battery: 86
+                height: 80
+                tof: 80
+                temperature: { low: 57, high: 59 }
+                speed: { x: 0, y: 0, z: 0, total: 0.0 }
+                attitude: { pitch: 0, roll: 0, yaw: 90 }
+                barometer: 120.8
+                flightTime: 12
+                acceleration: { x: 0.0, y: 0.0, z: -1000.0 }
+        '404':
+          description: Encara no s'ha rebut cap telemetria
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /status:
+    get:
+      tags: [sistema]
+      summary: Estat general del broker
+      operationId: getStatus
+      responses:
+        '200':
+          description: Resum de l'estat del servei
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+
+  /openapi.yaml:
+    get:
+      tags: [sistema]
+      summary: Aquest mateix contracte OpenAPI
+      operationId: getOpenApi
+      responses:
+        '200':
+          description: Especificació en YAML
+          content:
+            application/yaml:
+              schema:
+                type: string
+
 components:
   responses:
     MethodNotAllowed:
@@ -100,6 +207,76 @@ components:
           items:
             $ref: '#/components/schemas/WaitingClient'
         size: { type: integer, description: Nombre de clients en espera }
+
+    HistoryEntry:
+      type: object
+      required: [id, timestamp, username, clientId, command, status, detail]
+      properties:
+        id: { type: integer, format: int64 }
+        timestamp: { type: string, format: date-time }
+        username: { type: string, description: "Usuari, o 'watchdog'/'broker' per a les accions del sistema" }
+        clientId: { type: string }
+        command: { type: string, example: 'forward 100' }
+        status:
+          type: string
+          enum: [EXECUTED, REJECTED, FAILED]
+        detail: { type: string, description: Resposta del dron o motiu del rebuig }
+
+    History:
+      type: object
+      required: [total, entries]
+      properties:
+        total: { type: integer }
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryEntry'
+
+    Telemetry:
+      type: object
+      required: [timestamp, battery, height, temperature, speed]
+      properties:
+        timestamp: { type: string, format: date-time }
+        battery: { type: integer, minimum: 0, maximum: 100, description: Percentatge de bateria }
+        height: { type: integer, description: Alçada en cm }
+        tof: { type: integer, description: Distància ToF al terra en cm }
+        temperature:
+          type: object
+          properties:
+            low: { type: integer, description: °C }
+            high: { type: integer, description: °C }
+        speed:
+          type: object
+          properties:
+            x: { type: integer }
+            y: { type: integer }
+            z: { type: integer }
+            total: { type: number }
+        attitude:
+          type: object
+          properties:
+            pitch: { type: integer }
+            roll: { type: integer }
+            yaw: { type: integer }
+        barometer: { type: number, description: cm }
+        flightTime: { type: integer, description: Segons de motors }
+        acceleration:
+          type: object
+          properties:
+            x: { type: number }
+            y: { type: number }
+            z: { type: number }
+
+    Status:
+      type: object
+      properties:
+        service: { type: string }
+        mode: { type: string, enum: [REAL, SIMULATION] }
+        startedAt: { type: string, format: date-time }
+        connectedClients: { type: integer }
+        pilot: { type: string, nullable: true }
+        waiting: { type: integer }
+        telemetryAvailable: { type: boolean }
 
     Error:
       type: object
