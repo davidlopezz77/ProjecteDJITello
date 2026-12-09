@@ -1,0 +1,61 @@
+plugins {
+    kotlin("jvm") version "2.4.21"
+    application
+}
+
+group = "cat.inslaferreria"
+version = "1.0.0"
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
+    testImplementation(kotlin("test"))
+}
+
+kotlin {
+    jvmToolchain(21)
+}
+
+// Classe principal per defecte: el Servidor Central Broker.
+application {
+    mainClass.set("cat.inslaferreria.tello.server.BrokerMainKt")
+}
+
+// El contracte OpenAPI (API-First) viu a /api i s'empaqueta dins del jar
+// perquè el servidor HTTP el pugui servir a /api/v1/openapi.yaml.
+tasks.processResources {
+    from("api") {
+        into("openapi")
+    }
+}
+
+// Tots els programes s'executen des de l'arrel del projecte perquè
+// comparteixin la carpeta data/ (usuaris, magatzems de claus TLS...).
+tasks.named<JavaExec>("run") {
+    workingDir = rootDir
+    standardInput = System.`in`
+}
+
+tasks.register<JavaExec>("runClient") {
+    group = "application"
+    description = "Executa l'aplicació client (consola) del Tello Mission Control Hub."
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("cat.inslaferreria.tello.client.ClientMainKt")
+    workingDir = rootDir
+    standardInput = System.`in`
+}
+
+tasks.register<JavaExec>("runSimulator") {
+    group = "application"
+    description = "Executa el simulador UDP del Tello de manera independent."
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("cat.inslaferreria.tello.simulator.TelloSimulatorKt")
+    workingDir = rootDir
+}
+
+tasks.test {
+    useJUnitPlatform()
+}
