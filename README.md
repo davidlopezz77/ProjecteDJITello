@@ -64,6 +64,20 @@ API REST de supervisió (navegador o `curl`):
 - <http://localhost:8080/api/v1/status>
 - <http://localhost:8080/api/v1/openapi.yaml>
 
+## Clients des d'un altre ordinador
+
+1. Arrenca el servidor. Al log apareix la línia
+   `Certificat vàlid per a: localhost, 127.0.0.1, <nom>, 192.168.x.x`.
+2. Copia el fitxer `data/tls/client-truststore.p12` de l'ordinador del servidor a la
+   carpeta `data/tls/` del projecte a l'altre ordinador.
+3. A l'altre ordinador, connecta't amb una de les IP de la llista:
+   `./gradlew runClient --console=plain --args="--host 192.168.x.x"`
+4. Si Windows pregunta si Java pot fer servir la xarxa, permet-ho a l'ordinador del servidor.
+
+Si la IP del servidor canvia (per exemple, en connectar-se a la Wi-Fi del Tello), el
+certificat es regenera sol i cal tornar a copiar `client-truststore.p12`. També es poden
+afegir noms fixos amb `--tls-names nom1,192.168.1.50`.
+
 ## Opcions del servidor
 
 | Opció | Per defecte | Descripció |
@@ -72,6 +86,7 @@ API REST de supervisió (navegador o `curl`):
 | `--tls-port` | 9443 | Port TCP/TLS dels clients |
 | `--http-port` | 8080 | Port de l'API REST |
 | `--ttl` | 60 | Segons de cada torn de vol |
+| `--tls-names` | | Noms o IP extra per al certificat TLS |
 | `--add-user <u> <p>` | | Afegeix un usuari i surt |
 
 Exemple: `./gradlew run --console=plain --args="--mode sim --ttl 30"`
