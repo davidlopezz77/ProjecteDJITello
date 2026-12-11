@@ -23,7 +23,8 @@ de diversos usuaris a un únic dron **DJI Tello** (o al seu simulador UDP local)
 
 ## Execució ràpida
 
-Obre tres terminals a l'arrel del projecte (a Windows fes servir `gradlew.bat`):
+Obre tres terminals a l'arrel del projecte (a Windows fes servir `gradlew.bat`).
+A Windows, executa primer `chcp 65001` a cada terminal perquè els accents es vegin bé.
 
 ```bash
 # 1. Servidor broker (auto-detecta el dron; si no el troba, arrenca el simulador)
