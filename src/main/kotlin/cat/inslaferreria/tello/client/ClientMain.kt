@@ -38,6 +38,12 @@ fun main(args: Array<String>): Unit = runBlocking<Unit> {
     val connection = BrokerConnection(host, port, TlsConfig.clientContext(truststore, storePassword))
     try {
         connection.connect()
+    } catch (e: javax.net.ssl.SSLHandshakeException) {
+        println("El certificat del servidor no és vàlid per a '$host': ${e.message}")
+        println("Copia el fitxer data/tls/${TlsConfig.TRUSTSTORE_FILE} de l'ordinador del servidor")
+        println("a la mateixa carpeta d'aquest ordinador, i connecta't amb una IP que mostri el servidor")
+        println("a la línia 'Certificat vàlid per a: ...'.")
+        exitProcess(1)
     } catch (e: Exception) {
         println("No s'ha pogut connectar amb el broker a $host:$port: ${e.message}")
         exitProcess(1)
