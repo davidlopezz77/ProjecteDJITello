@@ -16,13 +16,13 @@ import javax.net.ssl.SSLSocket
 import javax.net.ssl.TrustManagerFactory
 
 /**
- * RA5 · Xifratge del canal TCP amb TLS.
+ * RA5 - Xifratge del canal TCP amb TLS.
  *
  * - El servidor fa servir un magatzem PKCS12 amb un certificat autosignat.
- *   Si no existeix, es genera amb l'eina `keytool` del JDK (llançada amb ProcessBuilder).
- * - A partir del certificat es crea el magatzem de confiança del client
- *   (`client-truststore.p12`), que només conté el certificat públic.
- * - Només s'accepten TLS 1.3 i TLS 1.2.
+ *   Si no existeix, es genera amb l'eina `keytool` del JDK (llansada amb ProcessBuilder).
+ * - A partir del certificat es crea el magatzem de confiansa del client
+ *   (`client-truststore.p12`), que nomes conte el certificat public.
+ * - Nomes s'accepten TLS 1.3 i TLS 1.2.
  */
 object TlsConfig {
     private const val TAG = "TLS"
@@ -35,12 +35,12 @@ object TlsConfig {
     val PROTOCOLS = arrayOf("TLSv1.3", "TLSv1.2")
 
     /**
-     * Garanteix que existeixen el magatzem del servidor i el de confiança del client.
+     * Garanteix que existeixen el magatzem del servidor i el de confiansa del client.
      *
      * El certificat inclou `localhost`, `127.0.0.1` i totes les IP d'aquest ordinador,
-     * perquè els clients es puguin connectar també des d'altres equips de la xarxa.
+     * perque els clients es puguin connectar tambe des d'altres equips de la xarxa.
      * Si les IP han canviat (p. ex. en connectar-se a la Wi-Fi del Tello), el
-     * certificat es torna a generar i cal copiar de nou el magatzem de confiança.
+     * certificat es torna a generar i cal copiar de nou el magatzem de confiansa.
      */
     fun ensureKeyMaterial(dir: Path, password: String, extraNames: List<String> = emptyList()) {
         Files.createDirectories(dir)
@@ -63,12 +63,12 @@ object TlsConfig {
         }
         if (!Files.exists(truststore)) exportTruststore(keystore, truststore, password)
 
-        Log.info(TAG, "Certificat vàlid per a: ${names.joinToString { it.substringAfter(':') }}")
+        Log.info(TAG, "Certificat valid per a: ${names.joinToString { it.substringAfter(':') }}")
     }
 
     /**
      * Noms alternatius (SAN) del certificat: `localhost`, `127.0.0.1`, el nom de l'equip
-     * i totes les adreces IPv4 de les interfícies actives, més els noms de [extra].
+     * i totes les adreces IPv4 de les interficies actives, mes els noms de [extra].
      */
     fun subjectAltNames(extra: List<String> = emptyList()): List<String> {
         val names = linkedSetOf("dns:localhost", "ip:127.0.0.1")
@@ -88,7 +88,7 @@ object TlsConfig {
             when {
                 IPV4.matches(name) -> names += "ip:$name"
                 DNS_NAME.matches(name) -> names += "dns:$name"
-                else -> Log.warn(TAG, "Nom no vàlid per al certificat, s'ignora: $name")
+                else -> Log.warn(TAG, "Nom no valid per al certificat, s'ignora: $name")
             }
         }
         return names.toList()
@@ -112,7 +112,7 @@ object TlsConfig {
         socket.enabledProtocols = PROTOCOLS.filter { it in socket.supportedProtocols }.toTypedArray()
     }
 
-    /** Configura el socket del client i activa la verificació del nom del servidor. */
+    /** Configura el socket del client i activa la verificacio del nom del servidor. */
     fun harden(socket: SSLSocket) {
         socket.enabledProtocols = PROTOCOLS.filter { it in socket.supportedProtocols }.toTypedArray()
         socket.sslParameters = socket.sslParameters.apply { endpointIdentificationAlgorithm = "HTTPS" }
@@ -154,7 +154,7 @@ object TlsConfig {
             setCertificateEntry(ALIAS, certificate)
         }
         Files.newOutputStream(truststore).use { trust.store(it, password.toCharArray()) }
-        Log.info(TAG, "Magatzem de confiança del client creat a $truststore")
+        Log.info(TAG, "Magatzem de confiansa del client creat a $truststore")
     }
 
     private fun keytoolExecutable(): String =

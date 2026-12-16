@@ -9,8 +9,8 @@ import kotlin.math.sin
  * Model d'estat del dron simulat. Interpreta les ordres del SDK 2.0 del Tello
  * i retorna la mateixa resposta que donaria el dron real (`ok`, `error ...` o un valor).
  *
- * No fa cap operació de xarxa: així es pot provar amb tests unitaris.
- * Totes les operacions són `@Synchronized` perquè el fil de telemetria i el
+ * No fa cap operacio de xarxa: aixi es pot provar amb tests unitaris.
+ * Totes les operacions son `@Synchronized` perque el fil de telemetria i el
  * d'ordres hi accedeixen alhora.
  */
 class SimulatedDrone(
@@ -21,13 +21,13 @@ class SimulatedDrone(
     var flying = false
         private set
 
-    // Posició relativa al punt d'enlairament (cm) i orientació (graus).
+    // Posicio relativa al punt d'enlairament (cm) i orientacio (graus).
     private var x = 0.0
     private var y = 0.0
     private var z = 0
     private var yaw = 0
     private var speedCmS = 50
-    private var batteryMilli = 87_000 // bateria en mil·lèsimes de %
+    private var batteryMilli = 87_000 // bateria en millesimes de %
     private var motorSeconds = 0
     private var lastCommandAt = clock()
     private var lastTickAt = clock()
@@ -152,9 +152,9 @@ class SimulatedDrone(
     }
 
     /**
-     * Avança el rellotge intern: descarrega la bateria i aplica la seguretat del
+     * Avansa el rellotge intern: descarrega la bateria i aplica la seguretat del
      * Tello real (aterra sol si no rep cap ordre en 15 segons).
-     * Retorna `true` si s'ha produït un aterratge automàtic.
+     * Retorna `true` si s'ha produit un aterratge automatic.
      */
     @Synchronized
     fun tick(): Boolean {
@@ -222,7 +222,7 @@ class SimulatedDrone(
         return v
     }
 
-    /** Posició aproximada, útil per als logs del simulador. */
+    /** Posicio aproximada, util per als logs del simulador. */
     @Synchronized
     fun positionDescription(): String = "x=${x.roundToInt()} y=${y.roundToInt()} z=$z yaw=$yaw"
 

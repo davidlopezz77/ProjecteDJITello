@@ -25,7 +25,7 @@ application {
 }
 
 // El contracte OpenAPI (API-First) viu a /api i s'empaqueta dins del jar
-// perquè el servidor HTTP el pugui servir a /api/v1/openapi.yaml.
+// perque el servidor HTTP el pugui servir a /api/v1/openapi.yaml.
 tasks.processResources {
     from("api") {
         into("openapi")
@@ -33,13 +33,13 @@ tasks.processResources {
 }
 
 // La sortida dels programes passa per Gradle abans d'arribar a la consola. Si la JVM
-// escriu amb la codificació de Windows (Cp1252), Gradle no la sap llegir i els accents
-// surten com a símbols estranys. Forcem UTF-8 a tots els programes que s'executen.
+// escriu amb la codificacio de Windows (Cp1252), Gradle no la sap llegir i els accents
+// surten com a simbols estranys. Forcem UTF-8 a tots els programes que s'executen.
 tasks.withType<JavaExec>().configureEach {
     jvmArgs("-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8")
 }
 
-// Tots els programes s'executen des de l'arrel del projecte perquè
+// Tots els programes s'executen des de l'arrel del projecte perque
 // comparteixin la carpeta data/ (usuaris, magatzems de claus TLS...).
 tasks.named<JavaExec>("run") {
     workingDir = rootDir
@@ -48,7 +48,7 @@ tasks.named<JavaExec>("run") {
 
 tasks.register<JavaExec>("runClient") {
     group = "application"
-    description = "Executa l'aplicació client (consola) del Tello Mission Control Hub."
+    description = "Executa l'aplicacio client (consola) del Tello Mission Control Hub."
     classpath = sourceSets["main"].runtimeClasspath
     mainClass.set("cat.inslaferreria.tello.client.ClientMainKt")
     workingDir = rootDir

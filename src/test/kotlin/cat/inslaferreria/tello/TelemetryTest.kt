@@ -22,7 +22,7 @@ class TelemetryTest {
         assertEquals(62, t.temph)
         assertEquals(85, t.tof)
         assertEquals(120.5, t.baro)
-        assertEquals(5.0, t.speed) // sqrt(3² + 4²)
+        assertEquals(5.0, t.speed) // sqrt(3^2 + 4^2)
     }
 
     @Test

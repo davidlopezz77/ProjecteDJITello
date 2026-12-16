@@ -4,11 +4,11 @@ import cat.inslaferreria.tello.common.Protocol
 import java.nio.file.Path
 import java.nio.file.Paths
 
-/** Mode de funcionament decidit per l'auto-detecció a l'arrencada. */
+/** Mode de funcionament decidit per l'auto-deteccio a l'arrencada. */
 enum class DroneMode { REAL, SIMULATION }
 
 /**
- * Configuració del broker. Es pot canviar amb arguments `--clau valor`
+ * Configuracio del broker. Es pot canviar amb arguments `--clau valor`
  * o amb propietats del sistema `-Dtello.clau=valor`.
  */
 data class ServerConfig(
@@ -17,9 +17,9 @@ data class ServerConfig(
     val telloStatePort: Int = Protocol.TELLO_STATE_PORT,
     val tlsPort: Int = Protocol.DEFAULT_TLS_PORT,
     val httpPort: Int = Protocol.DEFAULT_HTTP_PORT,
-    /** Temps d'espera de la prova d'auto-detecció del dron real. */
+    /** Temps d'espera de la prova d'auto-deteccio del dron real. */
     val detectTimeoutMs: Int = 1_500,
-    /** Força un mode concret (`real` o `sim`) i se salta l'auto-detecció. */
+    /** Forsa un mode concret (`real` o `sim`) i se salta l'auto-deteccio. */
     val forcedMode: DroneMode? = null,
     val sessionTtlSeconds: Long = Protocol.SESSION_TTL_SECONDS,
     /** Si no arriba telemetria en aquest temps mentre vola, el watchdog aterra el dron. */

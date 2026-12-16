@@ -4,7 +4,7 @@ import cat.inslaferreria.tello.common.Protocol
 
 enum class TelemetryMode { OFF, SUMMARY, ALL }
 
-/** Presentació per consola dels missatges del broker. */
+/** Presentacio per consola dels missatges del broker. */
 class ConsoleUi(private val state: ClientState) {
 
     @Volatile
@@ -16,7 +16,7 @@ class ConsoleUi(private val state: ClientState) {
     fun banner(host: String, port: Int, tls: String) = print(
         """
         |==============================================
-        |   TELLO MISSION CONTROL HUB · Client
+        |   TELLO MISSION CONTROL HUB - Client
         |   Connectat a $host:$port
         |   Canal xifrat: $tls
         |==============================================
@@ -30,7 +30,7 @@ class ConsoleUi(private val state: ClientState) {
         |  alliberar | release      allibera el torn
         |  estat | status           estat de la cua
         |  tel on|off|resum         telemetria: totes / cap / una de cada 5
-        |  raw <text>               envia una línia de protocol tal qual (proves)
+        |  raw <text>               envia una linia de protocol tal qual (proves)
         |  sortir | quit
         |Ordres de vol (cal tenir el torn): takeoff, land, up 50, down 50, left 50,
         |  right 50, forward 100, back 100, cw 90, ccw 90, flip f, speed 50,
@@ -46,7 +46,7 @@ class ConsoleUi(private val state: ClientState) {
             line.startsWith(Protocol.REVOKED) ->
                 ">>> Has perdut el control (${line.substringAfter("REASON:")}). Tornes a ser observador."
             line.startsWith(Protocol.QUEUED) ->
-                "En cua: posició ${line.substringAfter("POSITION:")}. Esperant el torn..."
+                "En cua: posicio ${line.substringAfter("POSITION:")}. Esperant el torn..."
             line.startsWith(Protocol.QUEUE) -> formatQueue(line)
             line.startsWith(Protocol.RESULT) -> {
                 val f = Protocol.fields(line)
@@ -89,7 +89,7 @@ class ConsoleUi(private val state: ClientState) {
         }
         val values = line.removePrefix(Protocol.TELEMETRY).trim().split(';')
             .associate { it.substringBefore('=') to it.substringAfter('=') }
-        return "Telemetria · bateria ${values["bat"]}% · alçada ${values["h"]} cm · " +
-            "temp ${values["templ"]}-${values["temph"]} °C · velocitat ${values["speed"]} · yaw ${values["yaw"]}°"
+        return "Telemetria - bateria ${values["bat"]}% - alsada ${values["h"]} cm - " +
+            "temp ${values["templ"]}-${values["temph"]}C - velocitat ${values["speed"]} - yaw ${values["yaw"]} graus"
     }
 }

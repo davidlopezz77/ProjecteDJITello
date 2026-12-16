@@ -15,7 +15,7 @@ import java.nio.file.Paths
 import kotlin.system.exitProcess
 
 /**
- * Aplicació client (consola) del Tello Mission Control Hub.
+ * Aplicacio client (consola) del Tello Mission Control Hub.
  *
  * ```
  * ./gradlew runClient --console=plain
@@ -30,8 +30,8 @@ fun main(args: Array<String>): Unit = runBlocking<Unit> {
     val storePassword = System.getenv("TELLO_KEYSTORE_PASSWORD") ?: "tello-hub-dev"
 
     if (!Files.exists(truststore)) {
-        println("No es troba el magatzem de confiança $truststore.")
-        println("Arrenca primer el servidor (el genera automàticament) o indica'l amb --truststore.")
+        println("No es troba el magatzem de confiansa $truststore.")
+        println("Arrenca primer el servidor (el genera automaticament) o indica'l amb --truststore.")
         exitProcess(1)
     }
 
@@ -39,10 +39,10 @@ fun main(args: Array<String>): Unit = runBlocking<Unit> {
     try {
         connection.connect()
     } catch (e: javax.net.ssl.SSLHandshakeException) {
-        println("El certificat del servidor no és vàlid per a '$host': ${e.message}")
+        println("El certificat del servidor no es valid per a '$host': ${e.message}")
         println("Copia el fitxer data/tls/${TlsConfig.TRUSTSTORE_FILE} de l'ordinador del servidor")
         println("a la mateixa carpeta d'aquest ordinador, i connecta't amb una IP que mostri el servidor")
-        println("a la línia 'Certificat vàlid per a: ...'.")
+        println("a la linia 'Certificat valid per a: ...'.")
         exitProcess(1)
     } catch (e: Exception) {
         println("No s'ha pogut connectar amb el broker a $host:$port: ${e.message}")
@@ -54,7 +54,7 @@ fun main(args: Array<String>): Unit = runBlocking<Unit> {
     ui.banner(host, port, connection.sessionInfo)
     connection.readLine()?.let { ui.showServerLine(it) } // WELCOME
 
-    // --- Autenticació ----------------------------------------------------------
+    // --- Autenticacio ----------------------------------------------------------
     var authenticated = false
     for (attempt in 1..3) {
         val user = ui.ask("Usuari: ") ?: break
@@ -62,7 +62,7 @@ fun main(args: Array<String>): Unit = runBlocking<Unit> {
         connection.send(Protocol.login(user, password))
         val reply = connection.readLine()
         if (reply == null) {
-            println("El servidor ha tancat la connexió abans de respondre.")
+            println("El servidor ha tancat la connexio abans de respondre.")
             break
         }
         ui.showServerLine(reply)
@@ -73,7 +73,7 @@ fun main(args: Array<String>): Unit = runBlocking<Unit> {
         }
     }
     if (!authenticated) {
-        println("No s'ha pogut iniciar sessió.")
+        println("No s'ha pogut iniciar sessio.")
         connection.close()
         exitProcess(1)
     }
@@ -87,11 +87,11 @@ fun main(args: Array<String>): Unit = runBlocking<Unit> {
             state.apply(line)
             ui.showServerLine(line)
         }
-        ui.info("Connexió amb el servidor tancada.")
+        ui.info("Connexio amb el servidor tancada.")
         state.connected = false
     }
 
-    // Batec periòdic perquè el servidor sàpiga que el client segueix viu.
+    // Batec periodic perque el servidor sapiga que el client segueix viu.
     background.launch {
         while (isActive) {
             delay(15_000)
@@ -127,7 +127,7 @@ fun main(args: Array<String>): Unit = runBlocking<Unit> {
                 break
             }
             else -> {
-                if (state.token == null) ui.info("Encara no tens el torn: el servidor rebutjarà l'ordre (prova 'demanar').")
+                if (state.token == null) ui.info("Encara no tens el torn: el servidor rebutjara l'ordre (prova 'demanar').")
                 connection.send(Protocol.command(input, state.token))
             }
         }
