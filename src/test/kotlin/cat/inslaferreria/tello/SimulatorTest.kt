@@ -47,7 +47,7 @@ class SimulatorTest {
     }
 
     @Test
-    fun `DroneLink i TelemetryReceiver funcionen contra el simulador UDP`() = runBlocking {
+    fun `DroneLink i TelemetryReceiver funcionen contra el simulador UDP`() = runBlocking<Unit> {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         // Port 0: el sistema operatiu tria ports lliures per no xocar amb un broker en marxa.
         val receiver = TelemetryReceiver(0, scope).also { it.start() }
