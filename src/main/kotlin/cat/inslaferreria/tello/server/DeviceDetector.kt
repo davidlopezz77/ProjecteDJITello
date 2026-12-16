@@ -28,12 +28,20 @@ class DeviceDetector(
                 val payload = "command".toByteArray(StandardCharsets.US_ASCII)
                 socket.send(DatagramPacket(payload, payload.size, InetAddress.getByName(host), port))
 
-                val buffer = ByteArray(256)
-                val packet = DatagramPacket(buffer, buffer.size)
-                socket.receive(packet)
-                val response = String(packet.data, 0, packet.length, StandardCharsets.US_ASCII).trim()
-                Log.info(TAG, "Resposta del dispositiu: '$response'")
-                response.equals("ok", ignoreCase = true)
+                // El Tello pot enviar primer paquets binaris interns abans del "ok".
+                // Qualsevol resposta que vingui de la IP del dron vol dir que hi es.
+                val target = InetAddress.getByName(host)
+                val buffer = ByteArray(1024)
+                while (true) {
+                    val packet = DatagramPacket(buffer, buffer.size)
+                    socket.receive(packet)
+                    if (packet.address != target) continue
+                    val text = DroneLink.textOrNull(packet)
+                    Log.info(TAG, "Resposta del dispositiu: ${text?.let { "'$it'" } ?: "(paquet binari del Tello)"}")
+                    return@use true
+                }
+                @Suppress("UNREACHABLE_CODE")
+                false
             }
         } catch (e: Exception) {
             // Timeout, xarxa inaccessible, etc.: no hi ha cap Tello disponible.

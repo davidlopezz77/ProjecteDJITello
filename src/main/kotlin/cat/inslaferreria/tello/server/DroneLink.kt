@@ -65,13 +65,18 @@ class DroneLink(
             Log.debug(TAG, "-> $command")
 
             val buffer = ByteArray(1024)
-            val packet = DatagramPacket(buffer, buffer.size)
-            try {
-                socket.receive(packet)
-            } catch (e: SocketTimeoutException) {
-                throw DroneException("Sense resposta del dron a '$command' (${socket.soTimeout} ms)", e)
+            var text: String? = null
+            while (text == null) {
+                val packet = DatagramPacket(buffer, buffer.size)
+                try {
+                    socket.receive(packet)
+                } catch (e: SocketTimeoutException) {
+                    throw DroneException("Sense resposta del dron a '$command' (${socket.soTimeout} ms)", e)
+                }
+                // Els paquets binaris interns del Tello s'ignoren: esperem la resposta de text.
+                text = textOrNull(packet)
             }
-            String(packet.data, packet.offset, packet.length, StandardCharsets.UTF_8).trim()
+            text
         }
         Log.debug(TAG, "<- $response")
 
@@ -114,6 +119,19 @@ class DroneLink(
 
     companion object {
         private const val TAG = "UDP-8889"
+
+        /**
+         * Retorna el contingut del paquet si es text llegible (resposta del SDK: "ok",
+         * "error", un numero...). Retorna `null` si es un paquet binari intern del Tello.
+         */
+        fun textOrNull(packet: DatagramPacket): String? {
+            if (packet.length == 0) return null
+            for (i in packet.offset until packet.offset + packet.length) {
+                val b = packet.data[i].toInt() and 0xFF
+                if (b != 9 && b != 10 && b != 13 && (b < 32 || b > 126)) return null
+            }
+            return String(packet.data, packet.offset, packet.length, StandardCharsets.US_ASCII).trim()
+        }
 
         /** Crea un socket UDP enllacat al port local indicat (es pot reutilitzar tot seguit). */
         fun bindSocket(localPort: Int): DatagramSocket =
