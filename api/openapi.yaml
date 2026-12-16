@@ -1,0 +1,109 @@
+openapi: 3.0.3
+info:
+  title: Tello Mission Control Hub - API de supervisió
+  version: 1.0.0
+  description: |
+    Contracte API-First del servei REST integrat al Servidor Central Broker.
+
+    El servei s'exposa amb `com.sun.net.httpserver.HttpServer` sobre **HTTP pla**
+    (sense TLS) i és **només de lectura**: permet consultar l'estat de la cua de torns,
+    l'historial d'ordres i la darrera telemetria del dron en format JSON.
+
+    Aquest fitxer es va dissenyar abans d'implementar el servidor HTTP i és la
+    referència formal que ha de complir `HttpApiServer.kt`.
+  contact:
+    name: Mòdul 0490 - Programació de serveis i processos
+  license:
+    name: Ús acadèmic
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Broker local
+tags:
+  - name: cua
+    description: Gestió de torns de vol (cua FIFO)
+  - name: historial
+    description: Registre d'ordres executades
+  - name: telemetria
+    description: Estat del dron
+  - name: sistema
+    description: Estat general del servei
+
+paths:
+  /queue:
+    get:
+      tags: [cua]
+      summary: Estat de la cua de torns
+      description: Retorna el client pilot actual (si n'hi ha) i el llistat ordenat d'usuaris en espera (FIFO).
+      operationId: getQueue
+      responses:
+        '200':
+          description: Estat actual de la cua
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueueState'
+              example:
+                pilot:
+                  username: pilot1
+                  clientId: C001
+                  grantedAt: '2026-12-16T20:30:00Z'
+                  expiresAt: '2026-12-16T20:31:00Z'
+                  remainingSeconds: 42
+                waiting:
+                  - position: 1
+                    username: pilot2
+                    clientId: C002
+                    waitingSince: '2026-12-16T20:30:05Z'
+                size: 1
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+components:
+  responses:
+    MethodNotAllowed:
+      description: Només s'admet el mètode GET
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    Pilot:
+      type: object
+      required: [username, clientId, grantedAt, expiresAt, remainingSeconds]
+      properties:
+        username: { type: string, description: Usuari autenticat que té el torn }
+        clientId: { type: string, description: Identificador de la connexió TCP, example: C001 }
+        grantedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time, description: Moment en què caduca el token (60 s) }
+        remainingSeconds: { type: integer, minimum: 0, maximum: 60 }
+
+    WaitingClient:
+      type: object
+      required: [position, username, clientId, waitingSince]
+      properties:
+        position: { type: integer, minimum: 1, description: '1 = el següent a pilotar' }
+        username: { type: string }
+        clientId: { type: string }
+        waitingSince: { type: string, format: date-time }
+
+    QueueState:
+      type: object
+      required: [pilot, waiting, size]
+      properties:
+        pilot:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Pilot'
+        waiting:
+          type: array
+          items:
+            $ref: '#/components/schemas/WaitingClient'
+        size: { type: integer, description: Nombre de clients en espera }
+
+    Error:
+      type: object
+      required: [status, error]
+      properties:
+        status: { type: integer }
+        error: { type: string }
