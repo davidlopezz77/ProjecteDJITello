@@ -15,6 +15,8 @@ data class ServerConfig(
     val telloHost: String = Protocol.TELLO_IP,
     val telloCommandPort: Int = Protocol.TELLO_COMMAND_PORT,
     val telloStatePort: Int = Protocol.TELLO_STATE_PORT,
+    /** Port local des d'on s'envien les ordres al dron. */
+    val localCommandPort: Int = Protocol.LOCAL_COMMAND_PORT,
     val tlsPort: Int = Protocol.DEFAULT_TLS_PORT,
     val httpPort: Int = Protocol.DEFAULT_HTTP_PORT,
     /** Temps d'espera de la prova d'auto-deteccio del dron real. */
@@ -54,6 +56,7 @@ data class ServerConfig(
                 telloHost = opt("tello-host") ?: defaults.telloHost,
                 telloCommandPort = opt("tello-port")?.toIntOrNull() ?: defaults.telloCommandPort,
                 telloStatePort = opt("state-port")?.toIntOrNull() ?: defaults.telloStatePort,
+                localCommandPort = opt("local-port")?.toIntOrNull() ?: defaults.localCommandPort,
                 tlsPort = opt("tls-port")?.toIntOrNull() ?: defaults.tlsPort,
                 httpPort = opt("http-port")?.toIntOrNull() ?: defaults.httpPort,
                 detectTimeoutMs = opt("detect-timeout")?.toIntOrNull() ?: defaults.detectTimeoutMs,

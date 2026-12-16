@@ -210,6 +210,16 @@ class ClientSession(
             return
         }
 
+        if (command.substringBefore(' ').lowercase() == "takeoff") {
+            val battery = ctx.telemetry.latest.value?.battery
+            if (battery != null && battery < Protocol.MIN_TAKEOFF_BATTERY) {
+                val reason = "bateria massa baixa ($battery%), minim ${Protocol.MIN_TAKEOFF_BATTERY}%"
+                ctx.history.record(user, id, command, CommandStatus.REJECTED, reason)
+                send(Protocol.rejected(command, reason))
+                return
+            }
+        }
+
         try {
             val response = ctx.drone.send(command)
             ctx.history.record(user, id, command, CommandStatus.EXECUTED, response)
