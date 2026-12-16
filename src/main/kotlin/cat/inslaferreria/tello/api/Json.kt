@@ -1,10 +1,10 @@
 package cat.inslaferreria.tello.api
 
 /**
- * Serialitzador JSON mínim (sense dependències externes).
+ * Serialitzador JSON minim (sense dependencies externes).
  *
  * Accepta `Map`, `List`/`Array`, `String`, `Number`, `Boolean` i `null`,
- * que és tot el que necessiten els endpoints de l'API REST.
+ * que es tot el que necessiten els endpoints de l'API REST.
  */
 object Json {
 

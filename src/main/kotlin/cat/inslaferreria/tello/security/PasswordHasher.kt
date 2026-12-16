@@ -5,14 +5,14 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
 
-/** Contrasenya emmagatzemada: sal aleatòria + resum SHA-256, tots dos en Base64. */
+/** Contrasenya emmagatzemada: sal aleatoria + resum SHA-256, tots dos en Base64. */
 data class PasswordHash(val salt: String, val hash: String)
 
 /**
- * RA5 · Credencials en repòs.
+ * RA5 - Credencials en repos.
  *
  * Les contrasenyes mai es guarden en clar: per a cada usuari es genera una sal
- * aleatòria de 16 bytes amb [SecureRandom], es concatena **abans** de la contrasenya
+ * aleatoria de 16 bytes amb [SecureRandom], es concatena **abans** de la contrasenya
  * i se'n calcula el resum SHA-256: `hash = SHA-256(sal || contrasenya)`.
  */
 object PasswordHasher {

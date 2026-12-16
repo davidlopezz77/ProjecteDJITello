@@ -19,8 +19,8 @@ data class HistoryEntry(
 )
 
 /**
- * Registre cronològic de totes les ordres (executades, rebutjades o fallides).
- * Estructura sense bloquejos ([ConcurrentLinkedDeque]) perquè hi escriuen moltes
+ * Registre cronologic de totes les ordres (executades, rebutjades o fallides).
+ * Estructura sense bloquejos ([ConcurrentLinkedDeque]) perque hi escriuen moltes
  * corrutines alhora i el servidor HTTP la llegeix des dels seus propis fils.
  */
 class CommandHistory(private val capacity: Int = 1_000) {
@@ -38,7 +38,7 @@ class CommandHistory(private val capacity: Int = 1_000) {
         return entry
     }
 
-    /** Còpia ordenada de la més antiga a la més recent (opcionalment només les darreres [limit]). */
+    /** Copia ordenada de la mes antiga a la mes recent (opcionalment nomes les darreres [limit]). */
     fun snapshot(limit: Int? = null): List<HistoryEntry> {
         val all = entries.toList()
         return if (limit != null && limit < all.size) all.takeLast(limit) else all
