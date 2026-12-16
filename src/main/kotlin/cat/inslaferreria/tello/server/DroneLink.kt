@@ -12,6 +12,7 @@ import java.net.InetAddress
 import java.net.SocketTimeoutException
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 class DroneException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
@@ -34,6 +35,9 @@ class DroneLink(
     /** Estat de vol segons les ordres acceptades pel dron. */
     val flying = AtomicBoolean(false)
 
+    /** Instant (ms) de la darrera ordre enviada; el fa servir el manteniment de vol. */
+    val lastCommandAt = AtomicLong(System.currentTimeMillis())
+
     val target = "$host:$port"
 
     /** Entra en mode SDK. Cal fer-ho abans de qualsevol altra ordre. */
@@ -54,6 +58,7 @@ class DroneLink(
             val payload = command.toByteArray(StandardCharsets.UTF_8)
             socket.soTimeout = timeoutFor(command)
             socket.send(DatagramPacket(payload, payload.size, address, port))
+            lastCommandAt.set(System.currentTimeMillis())
             Log.debug(TAG, "-> $command")
 
             val buffer = ByteArray(1024)
