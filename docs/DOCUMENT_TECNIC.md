@@ -224,9 +224,11 @@ Altres mètodes retornen `405` i les rutes desconegudes `404`, sempre amb el cos
   es calcula igualment un hash, perquè el temps de resposta no reveli quins usuaris hi ha.
 - **Confidencialitat en xarxa**: tot el trànsit TCP passa per `SSLServerSocket`/`SSLSocket`
   amb TLS 1.3 o 1.2. La primera execució genera amb `keytool` un certificat RSA 2048
-  autosignat (SAN `localhost`, `127.0.0.1`) i exporta el certificat públic a
-  `client-truststore.p12`. El client verifica el certificat i el nom de l'amfitrió
-  (`endpointIdentificationAlgorithm = HTTPS`).
+  autosignat i exporta el certificat públic a `client-truststore.p12`. El certificat
+  inclou `localhost`, `127.0.0.1`, el nom de l'equip i totes les seves IPv4, de manera
+  que els clients es poden connectar des d'altres ordinadors de la xarxa. Si les IP
+  canvien, el certificat es regenera. El client verifica el certificat i el nom de
+  l'amfitrió (`endpointIdentificationAlgorithm = HTTPS`).
 - **Token de sessió**: `UUID.randomUUID()` (122 bits aleatoris) generat pel servidor en
   concedir el torn. `checkToken` exigeix que el token (1) hi sigui, (2) coincideixi amb el
   vigent, (3) pertanyi a la mateixa sessió TCP i (4) no hagi caducat. Si no, l'ordre es

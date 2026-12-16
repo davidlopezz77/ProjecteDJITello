@@ -46,7 +46,7 @@ class BrokerServer(private val config: ServerConfig) {
 
         // RA5: usuaris i material criptogràfic
         users = UserStore(config.usersFile).load()
-        TlsConfig.ensureKeyMaterial(config.tlsDir, config.keystorePassword)
+        TlsConfig.ensureKeyMaterial(config.tlsDir, config.keystorePassword, config.tlsExtraNames)
 
         // RA1: auto-detecció del dron real o llançament del simulador
         mode = config.forcedMode ?: if (
