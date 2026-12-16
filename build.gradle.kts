@@ -32,6 +32,13 @@ tasks.processResources {
     }
 }
 
+// La sortida dels programes passa per Gradle abans d'arribar a la consola. Si la JVM
+// escriu amb la codificació de Windows (Cp1252), Gradle no la sap llegir i els accents
+// surten com a símbols estranys. Forcem UTF-8 a tots els programes que s'executen.
+tasks.withType<JavaExec>().configureEach {
+    jvmArgs("-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8")
+}
+
 // Tots els programes s'executen des de l'arrel del projecte perquè
 // comparteixin la carpeta data/ (usuaris, magatzems de claus TLS...).
 tasks.named<JavaExec>("run") {
