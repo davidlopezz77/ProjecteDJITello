@@ -8,17 +8,17 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * RA2 · Corrutina de vigilància (watchdog).
+ * RA2 - Corrutina de vigilancia (watchdog).
  *
  * Cada [checkIntervalMs] comprova:
- * 1. **Pèrdua de comunicació amb el dron**: si el dron vola i fa més de
+ * 1. **Perdua de comunicacio amb el dron**: si el dron vola i fa mes de
  *    [telemetryLossMs] que no arriba telemetria pel port 8890, intenta aterrar-lo.
- * 2. **Aterratge propi del dron**: si la telemetria diu que és a terra, s'actualitza l'estat.
- * 3. **Dron sense pilot**: si el dron vola i ningú té el torn durant
+ * 2. **Aterratge propi del dron**: si la telemetria diu que es a terra, s'actualitza l'estat.
+ * 3. **Dron sense pilot**: si el dron vola i ningu te el torn durant
  *    [noPilotLandMs] (p. ex. el pilot s'ha desconnectat o el token ha caducat
- *    sense que hi hagi ningú a la cua), l'aterra automàticament.
+ *    sense que hi hagi ningu a la cua), l'aterra automaticament.
  *
- * La revocació del token als 60 s la fa el temporitzador del [TurnManager].
+ * La revocacio del token als 60 s la fa el temporitzador del [TurnManager].
  */
 class Watchdog(
     private val scope: CoroutineScope,
@@ -38,7 +38,7 @@ class Watchdog(
 
     fun start() {
         job = scope.launch {
-            Log.info(TAG, "Watchdog actiu (pèrdua telemetria ${telemetryLossMs} ms, sense pilot ${noPilotLandMs} ms)")
+            Log.info(TAG, "Watchdog actiu (perdua telemetria ${telemetryLossMs} ms, sense pilot ${noPilotLandMs} ms)")
             while (isActive) {
                 delay(checkIntervalMs)
                 runCatching { check() }.onFailure { Log.error(TAG, "Error al watchdog", it) }
@@ -50,15 +50,15 @@ class Watchdog(
         val now = clock()
         val flying = drone.flying.get()
 
-        // 1) Comunicació amb el dron
+        // 1) Comunicacio amb el dron
         val last = telemetry.lastReceivedAt.get()
         val silentFor = if (last == 0L) 0 else now - last
         if (silentFor > telemetryLossMs) {
             if (!telemetryAlarm) {
                 telemetryAlarm = true
-                Log.warn(TAG, "Sense telemetria del dron des de fa ${silentFor / 1000} s: comunicació perduda")
+                Log.warn(TAG, "Sense telemetria del dron des de fa ${silentFor / 1000} s: comunicacio perduda")
             }
-            if (flying) emergencyLand("pèrdua de comunicació amb el dron")
+            if (flying) emergencyLand("perdua de comunicacio amb el dron")
         } else if (telemetryAlarm) {
             telemetryAlarm = false
             Log.info(TAG, "Telemetria recuperada")
@@ -68,7 +68,7 @@ class Watchdog(
         val latest = telemetry.latest.value
         if (flying && latest != null && now - latest.receivedAt.toEpochMilli() < 2_000 && latest.height <= 0) {
             if (++groundedChecks >= 3) {
-                Log.warn(TAG, "La telemetria indica que el dron ja és a terra: s'actualitza l'estat de vol")
+                Log.warn(TAG, "La telemetria indica que el dron ja es a terra: s'actualitza l'estat de vol")
                 drone.flying.set(false)
                 groundedChecks = 0
             }
@@ -89,13 +89,13 @@ class Watchdog(
     }
 
     private suspend fun emergencyLand(reason: String) {
-        Log.warn(TAG, "Aterratge automàtic: $reason")
+        Log.warn(TAG, "Aterratge automatic: $reason")
         try {
             val response = drone.send("land")
             history.record("watchdog", "system", "land", CommandStatus.EXECUTED, "auto: $reason -> $response")
         } catch (e: Exception) {
             history.record("watchdog", "system", "land", CommandStatus.FAILED, "auto: $reason -> ${e.message}")
-            Log.error(TAG, "No s'ha pogut aterrar automàticament", e)
+            Log.error(TAG, "No s'ha pogut aterrar automaticament", e)
             // Si el dron no respon, el considerem a terra: el Tello aterra sol als 15 s sense ordres.
             drone.flying.set(false)
         }

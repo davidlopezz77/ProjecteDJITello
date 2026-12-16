@@ -6,8 +6,8 @@ import java.time.format.DateTimeFormatter
 /**
  * Registre senzill i segur entre fils.
  *
- * Totes les corrutines i fils del broker escriuen per la mateixa sortida estàndard;
- * el bloqueig garanteix que les línies no es barregin entre si.
+ * Totes les corrutines i fils del broker escriuen per la mateixa sortida estandard;
+ * el bloqueig garanteix que les linies no es barregin entre si.
  */
 object Log {
     private val formatter: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss.SSS")
