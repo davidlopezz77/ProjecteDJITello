@@ -8,14 +8,14 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * Manté el dron en l'aire mentre vola.
+ * Mante el dron en l'aire mentre vola.
  *
  * El Tello aterra sol si passa 15 s sense rebre cap ordre. Mentre el dron vola i
- * fa més de [intervalMs] que no s'ha enviat res, aquesta corrutina envia `battery?`,
- * una ordre de lectura que no mou el dron però reinicia el seu comptador de seguretat.
+ * fa mes de [intervalMs] que no s'ha enviat res, aquesta corrutina envia `battery?`,
+ * una ordre de lectura que no mou el dron pero reinicia el seu comptador de seguretat.
  *
  * La seguretat no es perd: si no hi ha cap pilot actiu, el [Watchdog] continua
- * aterrant el dron al cap de 10 s, i si es perd la comunicació, també.
+ * aterrant el dron al cap de 10 s, i si es perd la comunicacio, tambe.
  */
 class DroneKeepAlive(
     private val scope: CoroutineScope,

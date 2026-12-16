@@ -17,7 +17,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 
-/** Torn concedit a un client: el token UUID només és vàlid fins a [expiresAt]. */
+/** Torn concedit a un client: el token UUID nomes es valid fins a [expiresAt]. */
 data class Grant(
     val clientId: String,
     val username: String,
@@ -50,17 +50,17 @@ data class QueueSnapshot(val pilot: Grant?, val waiting: List<WaitingClient>) {
     }
 }
 
-/** Resultat de demanar el torn: posició actual (0 = ja és pilot) i la promesa del torn. */
+/** Resultat de demanar el torn: posicio actual (0 = ja es pilot) i la promesa del torn. */
 class TurnRequest(val position: Int, val grant: CompletableDeferred<Grant>)
 
 /**
- * RA2 + RA5 · Gestor de torns amb cua FIFO, exclusió mútua i token de sessió.
+ * RA2 + RA5 - Gestor de torns amb cua FIFO, exclusio mutua i token de sessio.
  *
- * - Tot l'estat (pilot actual + cua) està protegit per un únic [Mutex].
+ * - Tot l'estat (pilot actual + cua) esta protegit per un unic [Mutex].
  * - Un client que demana el torn amb el dron ocupat rep un [CompletableDeferred]
- *   i queda en espera asíncrona (sense bloquejar cap fil) fins que li toca.
+ *   i queda en espera asincrona (sense bloquejar cap fil) fins que li toca.
  * - En concedir el torn es genera un `UUID.randomUUID()` i s'arrenca un temporitzador
- *   de [ttlSeconds] segons; en exhaurir-se, el token es revoca i passa al següent.
+ *   de [ttlSeconds] segons; en exhaurir-se, el token es revoca i passa al seguent.
  */
 class TurnManager(
     private val scope: CoroutineScope,
@@ -88,7 +88,7 @@ class TurnManager(
     private val _snapshot = MutableStateFlow(QueueSnapshot.EMPTY)
     val snapshot: StateFlow<QueueSnapshot> = _snapshot.asStateFlow()
 
-    /** Afegeix el client a la cua FIFO (o li concedeix el torn si el dron està lliure). */
+    /** Afegeix el client a la cua FIFO (o li concedeix el torn si el dron esta lliure). */
     suspend fun requestControl(clientId: String, username: String): TurnRequest = mutex.withLock {
         current?.takeIf { it.clientId == clientId }?.let { return@withLock TurnRequest(0, CompletableDeferred(it)) }
         waiting.indexOfFirst { it.clientId == clientId }.takeIf { it >= 0 }?.let { idx ->
@@ -97,7 +97,7 @@ class TurnManager(
 
         val waiter = Waiter(clientId, username, clock(), CompletableDeferred())
         waiting.addLast(waiter)
-        Log.info(TAG, "$username s'afegeix a la cua (posició ${waiting.size})")
+        Log.info(TAG, "$username s'afegeix a la cua (posicio ${waiting.size})")
         grantNextLocked()
         publishLocked()
 
@@ -105,7 +105,7 @@ class TurnManager(
         TurnRequest(position, waiter.deferred)
     }
 
-    /** El pilot allibera el torn voluntàriament. Retorna `false` si el token no és el vigent. */
+    /** El pilot allibera el torn voluntariament. Retorna `false` si el token no es el vigent. */
     suspend fun release(token: String): Boolean = mutex.withLock {
         revokeLocked(token, RevokeReason.RELEASED, cancelTimer = true)
     }
@@ -127,16 +127,16 @@ class TurnManager(
     }
 
     /**
-     * Validació rigorosa del token: ha de pertànyer al client, coincidir amb la
-     * sessió vigent i no haver expirat. Retorna el motiu del rebuig o `null` si és vàlid.
+     * Validacio rigorosa del token: ha de pertanyer al client, coincidir amb la
+     * sessio vigent i no haver expirat. Retorna el motiu del rebuig o `null` si es valid.
      */
     suspend fun checkToken(clientId: String, token: String?): String? = mutex.withLock {
         val grant = current
         when {
-            token.isNullOrBlank() -> "cal un token de sessió (demana el torn amb REQUEST)"
-            grant == null -> "cap pilot actiu: el token no és vàlid"
-            grant.token != token -> "token no vàlid o caducat"
-            grant.clientId != clientId -> "el token pertany a una altra sessió"
+            token.isNullOrBlank() -> "cal un token de sessio (demana el torn amb REQUEST)"
+            grant == null -> "cap pilot actiu: el token no es valid"
+            grant.token != token -> "token no valid o caducat"
+            grant.clientId != clientId -> "el token pertany a una altra sessio"
             clock() >= grant.expiresAt -> "token expirat"
             else -> null
         }
@@ -144,16 +144,16 @@ class TurnManager(
 
     fun currentPilot(): Grant? = _snapshot.value.pilot
 
-    /** En aturar el servidor: revoca el torn actiu i cancel·la totes les esperes. */
+    /** En aturar el servidor: revoca el torn actiu i cancella totes les esperes. */
     suspend fun shutdown() = mutex.withLock {
-        // Primer es buida la cua perquè la revocació no concedeixi el torn a ningú més.
+        // Primer es buida la cua perque la revocacio no concedeixi el torn a ningu mes.
         waiting.forEach { it.deferred.cancel() }
         waiting.clear()
         current?.let { revokeLocked(it.token, RevokeReason.SHUTDOWN, cancelTimer = true) }
         publishLocked()
     }
 
-    // --- Mètodes que s'executen sempre amb el Mutex adquirit -------------------
+    // --- Metodes que s'executen sempre amb el Mutex adquirit -------------------
 
     private fun grantNextLocked() {
         while (current == null && waiting.isNotEmpty()) {
@@ -180,7 +180,7 @@ class TurnManager(
     }
 
     private suspend fun expire(token: String) = mutex.withLock {
-        // No cancel·lem el temporitzador: és la mateixa corrutina que s'està executant.
+        // No cancellem el temporitzador: es la mateixa corrutina que s'esta executant.
         revokeLocked(token, RevokeReason.EXPIRED, cancelTimer = false)
     }
 

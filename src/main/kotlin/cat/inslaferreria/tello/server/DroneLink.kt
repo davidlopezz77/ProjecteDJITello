@@ -17,10 +17,10 @@ import java.util.concurrent.atomic.AtomicLong
 class DroneException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /**
- * RA3 · Canal UDP Servidor → Dron (port 8889).
+ * RA3 - Canal UDP Servidor -> Dron (port 8889).
  *
- * És l'únic punt del broker que parla amb el dron. Un [Mutex] serialitza les
- * ordres: el Tello només processa una ordre alhora i així les respostes UDP
+ * Es l'unic punt del broker que parla amb el dron. Un [Mutex] serialitza les
+ * ordres: el Tello nomes processa una ordre alhora i aixi les respostes UDP
  * no es poden barrejar entre corrutines (pilot, watchdog, apagada...).
  */
 class DroneLink(
@@ -50,7 +50,7 @@ class DroneLink(
 
     /**
      * Envia una ordre i retorna la resposta del dron.
-     * Llença [DroneException] si no hi ha resposta o el dron retorna un error.
+     * Llensa [DroneException] si no hi ha resposta o el dron retorna un error.
      */
     suspend fun send(command: String): String = mutex.withLock {
         val response = withContext(Dispatchers.IO) {

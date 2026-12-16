@@ -12,21 +12,21 @@ import kotlin.system.exitProcess
  *
  * Exemples:
  * ```
- * ./gradlew run                                   (auto-detecció)
- * ./gradlew run --args="--mode sim"               (força el simulador)
+ * ./gradlew run                                   (auto-deteccio)
+ * ./gradlew run --args="--mode sim"               (forsa el simulador)
  * ./gradlew run --args="--add-user maria secret1" (afegeix un usuari i surt)
  * ```
  */
 fun main(args: Array<String>) {
     val config = ServerConfig.fromArgs(args)
 
-    // Gestió d'usuaris des de la línia d'ordres.
+    // Gestio d'usuaris des de la linia d'ordres.
     val addIdx = args.indexOf("--add-user")
     if (addIdx >= 0) {
         val user = args.getOrNull(addIdx + 1)
         val pass = args.getOrNull(addIdx + 2)
         if (user == null || pass == null) {
-            println("Ús: --add-user <usuari> <contrasenya>")
+            println("Us: --add-user <usuari> <contrasenya>")
             exitProcess(2)
         }
         UserStore(config.usersFile).load().addUser(user, pass)
@@ -57,7 +57,7 @@ fun main(args: Array<String>) {
     exitProcess(0)
 }
 
-/** Consola d'administració del servidor (llegeix stdin sense bloquejar les corrutines). */
+/** Consola d'administracio del servidor (llegeix stdin sense bloquejar les corrutines). */
 private suspend fun consoleLoop(broker: BrokerServer) {
     while (true) {
         val line = withContext(Dispatchers.IO) { readlnOrNull() } ?: run {

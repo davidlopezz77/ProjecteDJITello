@@ -20,12 +20,12 @@ import java.nio.charset.StandardCharsets
 /**
  * Simulador UDP del DJI Tello.
  *
- * - Escolta ordres al port [commandPort] (8889) i respon a l'adreça d'origen.
- * - Un cop rebut `command`, envia la telemetria a l'adreça del controlador pel port
+ * - Escolta ordres al port [commandPort] (8889) i respon a l'adresa d'origen.
+ * - Un cop rebut `command`, envia la telemetria a l'adresa del controlador pel port
  *   [statePort] (8890) cada [telemetryIntervalMs] ms, com el dron real.
  *
- * El broker el llança com a procés fill amb ProcessBuilder i en llegeix la sortida
- * estàndard. La línia [READY_MARKER] indica que ja accepta ordres.
+ * El broker el llansa com a proces fill amb ProcessBuilder i en llegeix la sortida
+ * estandard. La linia [READY_MARKER] indica que ja accepta ordres.
  */
 class TelloSimulator(
     private val commandPort: Int = Protocol.TELLO_COMMAND_PORT,
@@ -76,7 +76,7 @@ class TelloSimulator(
         while (scope.isActive) {
             delay(telemetryIntervalMs)
             if (drone.tick()) {
-                println("Seguretat: 15 s sense ordres o bateria crítica -> aterratge automàtic")
+                println("Seguretat: 15 s sense ordres o bateria critica -> aterratge automatic")
             }
             val target = controller ?: continue
             if (!drone.sdkMode) continue
@@ -105,7 +105,7 @@ class TelloSimulator(
 }
 
 /**
- * Punt d'entrada del procés simulador.
+ * Punt d'entrada del proces simulador.
  * Arguments opcionals: `--port <ordres>` i `--state-port <telemetria>`.
  */
 fun main(args: Array<String>) = runBlocking {
@@ -122,7 +122,7 @@ fun main(args: Array<String>) = runBlocking {
     simulator.start()
     println("Simulador Tello escoltant a 127.0.0.1:$commandPort, telemetria cap al port $statePort")
 
-    // Manté el procés viu fins que el pare l'aturi.
+    // Mante el proces viu fins que el pare l'aturi.
     val keepAlive: Job = launch { while (isActive) delay(1_000) }
     keepAlive.join()
 }
