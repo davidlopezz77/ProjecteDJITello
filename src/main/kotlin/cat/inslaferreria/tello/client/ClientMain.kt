@@ -54,7 +54,11 @@ fun main(args: Array<String>): Unit = runBlocking<Unit> {
         val user = ui.ask("Usuari: ") ?: break
         val password = ui.askPassword("Contrasenya: ") ?: break
         connection.send(Protocol.login(user, password))
-        val reply = connection.readLine() ?: break
+        val reply = connection.readLine()
+        if (reply == null) {
+            println("El servidor ha tancat la connexió abans de respondre.")
+            break
+        }
         ui.showServerLine(reply)
         if (reply.startsWith(Protocol.AUTH_OK)) {
             state.username = user
