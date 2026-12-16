@@ -30,7 +30,7 @@ class TurnManagerTest {
     fun tearDown() = scope.cancel()
 
     @Test
-    fun `el primer client rep el torn i els altres esperen en ordre FIFO`() = runBlocking {
+    fun `el primer client rep el torn i els altres esperen en ordre FIFO`() = runBlocking<Unit> {
         val turns = TurnManager(scope, ttlSeconds = 60)
         val a = turns.requestControl("A", "anna")
         val b = turns.requestControl("B", "bernat")
@@ -48,7 +48,7 @@ class TurnManagerTest {
     }
 
     @Test
-    fun `en alliberar el torn passa al seguent amb un token nou`() = runBlocking {
+    fun `en alliberar el torn passa al seguent amb un token nou`() = runBlocking<Unit> {
         val turns = TurnManager(scope, ttlSeconds = 60)
         val first = turns.requestControl("A", "anna").grant.await()
         val second = turns.requestControl("B", "bernat")
@@ -64,7 +64,7 @@ class TurnManagerTest {
     }
 
     @Test
-    fun `rebutja tokens absents, falsos o d'una altra sessio`() = runBlocking {
+    fun `rebutja tokens absents, falsos o d'una altra sessio`() = runBlocking<Unit> {
         val turns = TurnManager(scope, ttlSeconds = 60)
         val grant = turns.requestControl("A", "anna").grant.await()
 
@@ -75,7 +75,7 @@ class TurnManagerTest {
     }
 
     @Test
-    fun `el token caduca sol i el torn passa al seguent`() = runBlocking {
+    fun `el token caduca sol i el torn passa al seguent`() = runBlocking<Unit> {
         val turns = TurnManager(scope, ttlSeconds = 1)
         val first = turns.requestControl("A", "anna").grant.await()
         val second = turns.requestControl("B", "bernat")
@@ -89,7 +89,7 @@ class TurnManagerTest {
     }
 
     @Test
-    fun `si el pilot es desconnecta el torn passa al seguent`() = runBlocking {
+    fun `si el pilot es desconnecta el torn passa al seguent`() = runBlocking<Unit> {
         val turns = TurnManager(scope, ttlSeconds = 60)
         turns.requestControl("A", "anna")
         val second = turns.requestControl("B", "bernat")
@@ -99,7 +99,7 @@ class TurnManagerTest {
     }
 
     @Test
-    fun `peticions concurrents no trenquen l'exclusio mutua`() = runBlocking {
+    fun `peticions concurrents no trenquen l'exclusio mutua`() = runBlocking<Unit> {
         val turns = TurnManager(scope, ttlSeconds = 60)
         val requests = (1..50).map { i ->
             async(Dispatchers.Default) { turns.requestControl("C$i", "user$i") }
