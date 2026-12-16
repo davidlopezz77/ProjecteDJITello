@@ -76,6 +76,8 @@ class ClientSession(
             val reader = BufferedReader(InputStreamReader(socket.inputStream, StandardCharsets.UTF_8))
             send(Protocol.welcome(ctx.mode.name))
 
+            // El temps del handshake és curt; per escriure usuari i contrasenya se'n dona més.
+            socket.soTimeout = LOGIN_TIMEOUT_MS
             val user = authenticate(reader) ?: return@coroutineScope
             username = user
 
@@ -115,7 +117,13 @@ class ClientSession(
 
     private suspend fun authenticate(reader: BufferedReader): String? {
         repeat(MAX_LOGIN_ATTEMPTS) { attempt ->
-            val line = withContext(Dispatchers.IO) { reader.readLine() } ?: return null
+            val line = try {
+                withContext(Dispatchers.IO) { reader.readLine() }
+            } catch (_: SocketTimeoutException) {
+                Log.warn(TAG, "[$id] Temps d'inici de sessió exhaurit (${LOGIN_TIMEOUT_MS / 1000} s)")
+                send("${Protocol.BYE} temps d'inici de sessió exhaurit")
+                return null
+            } ?: return null
             val parts = line.trim().split(Regex("\\s+"), limit = 3)
             if (parts.size != 3 || parts[0].uppercase() != Protocol.LOGIN) {
                 send("${Protocol.AUTH_FAIL} cal identificar-se primer: LOGIN <usuari> <contrasenya>")
@@ -290,6 +298,8 @@ class ClientSession(
         const val TAG = "SESSION"
         const val MAX_LOGIN_ATTEMPTS = 3
         const val HANDSHAKE_TIMEOUT_MS = 15_000
+        /** Temps màxim per enviar LOGIN un cop establert el canal TLS. */
+        const val LOGIN_TIMEOUT_MS = 120_000
         /** El client envia PING cada 15 s; sense trànsit en 45 s es considera connexió perduda. */
         const val IDLE_TIMEOUT_MS = 45_000
         const val TELEMETRY_PERIOD_MS = 1_000L
