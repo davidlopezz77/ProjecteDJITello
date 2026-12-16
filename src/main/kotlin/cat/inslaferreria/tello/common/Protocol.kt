@@ -1,24 +1,24 @@
 package cat.inslaferreria.tello.common
 
 /**
- * Protocol de text (una ordre per línia, UTF-8) entre l'aplicació client i el broker
+ * Protocol de text (una ordre per linia, UTF-8) entre l'aplicacio client i el broker
  * sobre el canal TCP xifrat amb TLS.
  *
- * Client → Servidor
+ * Client -> Servidor
  * ```
  * LOGIN <usuari> <contrasenya>
  * REQUEST                              demana el torn de vol (entra a la cua FIFO)
- * COMMAND:<ordre tello>;TOKEN:<uuid>   ordre de vol (només el pilot actiu)
+ * COMMAND:<ordre tello>;TOKEN:<uuid>   ordre de vol (nomes el pilot actiu)
  * RELEASE;TOKEN:<uuid>                 allibera el torn abans d'hora
  * STATUS                               estat de la cua
- * TELEMETRY ON|OFF                     activa/desactiva la difusió de telemetria
+ * TELEMETRY ON|OFF                     activa/desactiva la difusio de telemetria
  * PING
  * QUIT
  * ```
  *
- * Servidor → Client
+ * Servidor -> Client
  * ```
- * WELCOME <versió>;MODE:<REAL|SIMULATION>
+ * WELCOME <versio>;MODE:<REAL|SIMULATION>
  * AUTH_OK <usuari> | AUTH_FAIL <motiu>
  * QUEUED POSITION:<n>
  * GRANTED TOKEN:<uuid>;TTL:<segons>
@@ -40,7 +40,7 @@ object Protocol {
     const val DEFAULT_TLS_PORT = 9443
     const val DEFAULT_HTTP_PORT = 8080
 
-    /** Temps màxim de sessió del pilot actiu (segons), segons l'enunciat. */
+    /** Temps maxim de sessio del pilot actiu (segons), segons l'enunciat. */
     const val SESSION_TTL_SECONDS = 60L
 
     // --- Paraules clau -------------------------------------------------------
@@ -69,8 +69,8 @@ object Protocol {
 
     /**
      * Ordres del SDK del Tello que un pilot pot enviar.
-     * `command`, `wifi` i `ap` queden fora: només el broker pot canviar el mode SDK
-     * o la configuració de xarxa del dron.
+     * `command`, `wifi` i `ap` queden fora: nomes el broker pot canviar el mode SDK
+     * o la configuracio de xarxa del dron.
      */
     val ALLOWED_FLIGHT_COMMANDS = setOf(
         "takeoff", "land", "emergency", "stop",
@@ -80,7 +80,7 @@ object Protocol {
         "battery?", "speed?", "time?", "height?", "temp?", "attitude?", "baro?", "tof?", "wifi?", "sdk?", "sn?",
     )
 
-    // --- Missatges de client → servidor -------------------------------------
+    // --- Missatges de client -> servidor -------------------------------------
 
     fun login(user: String, password: String) = "$LOGIN $user $password"
 
@@ -88,7 +88,7 @@ object Protocol {
 
     fun release(token: String?) = "$RELEASE;TOKEN:${token ?: "-"}"
 
-    // --- Missatges de servidor → client -------------------------------------
+    // --- Missatges de servidor -> client -------------------------------------
 
     fun welcome(mode: String) = "$WELCOME $VERSION;MODE:$mode"
 
@@ -105,14 +105,14 @@ object Protocol {
     fun queue(pilot: String?, waiting: List<String>, remainingSeconds: Long) =
         "$QUEUE PILOT:${pilot ?: "-"};WAITING:${waiting.joinToString(",").ifEmpty { "-" }};REMAINING:$remainingSeconds"
 
-    // --- Anàlisi -------------------------------------------------------------
+    // --- Analisi -------------------------------------------------------------
 
     /** Ordre de vol ja descomposta: `COMMAND:takeoff;TOKEN:a1b2...`. */
     data class FlightCommand(val command: String, val token: String?)
 
     /**
-     * Analitza una línia `COMMAND:<ordre>;TOKEN:<uuid>`.
-     * Retorna `null` si la línia no segueix el format.
+     * Analitza una linia `COMMAND:<ordre>;TOKEN:<uuid>`.
+     * Retorna `null` si la linia no segueix el format.
      */
     fun parseFlightCommand(line: String): FlightCommand? {
         if (!line.startsWith("$COMMAND:")) return null
@@ -124,7 +124,7 @@ object Protocol {
         return FlightCommand(command, token?.takeIf { it.isNotEmpty() && it != "-" })
     }
 
-    /** Extreu el token d'una línia `RELEASE;TOKEN:<uuid>`. */
+    /** Extreu el token d'una linia `RELEASE;TOKEN:<uuid>`. */
     fun parseReleaseToken(line: String): String? =
         line.substringAfter(";TOKEN:", "").trim().takeIf { it.isNotEmpty() && it != "-" }
 
@@ -137,7 +137,7 @@ object Protocol {
 
     /**
      * Valida que l'ordre de vol sigui una de les permeses i que els seus arguments
-     * tinguin un format raonable. Retorna un missatge d'error o `null` si és vàlida.
+     * tinguin un format raonable. Retorna un missatge d'error o `null` si es valida.
      */
     fun validateFlightCommand(command: String): String? {
         val parts = command.trim().split(Regex("\\s+"))
@@ -148,7 +148,7 @@ object Protocol {
         fun intArg(i: Int) = args.getOrNull(i)?.toIntOrNull()
         return when (name) {
             "up", "down", "left", "right", "forward", "back" ->
-                if (intArg(0) in 20..500 && args.size == 1) null else "$name necessita una distància entre 20 i 500 cm"
+                if (intArg(0) in 20..500 && args.size == 1) null else "$name necessita una distancia entre 20 i 500 cm"
             "cw", "ccw" ->
                 if (intArg(0) in 1..360 && args.size == 1) null else "$name necessita uns graus entre 1 i 360"
             "flip" ->

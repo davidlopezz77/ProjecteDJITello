@@ -16,11 +16,11 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
- * RA4 · Servei REST de supervisió (HTTP pla) amb `com.sun.net.httpserver.HttpServer`.
+ * RA4 - Servei REST de supervisio (HTTP pla) amb `com.sun.net.httpserver.HttpServer`.
  *
- * Implementa el contracte definit prèviament a `api/openapi.yaml` (API-First):
+ * Implementa el contracte definit previament a `api/openapi.yaml` (API-First):
  * - `GET /api/v1/queue`     pilot actual i cua FIFO
- * - `GET /api/v1/history`   historial d'ordres (paràmetre opcional `limit`)
+ * - `GET /api/v1/history`   historial d'ordres (parametre opcional `limit`)
  * - `GET /api/v1/telemetry` darrera telemetria del dron
  * - `GET /api/v1/status`    estat general del broker
  * - `GET /api/v1/openapi.yaml` el mateix contracte
@@ -56,7 +56,7 @@ class HttpApiServer(
         Log.info(TAG, "API REST disponible a http://localhost:$port/api/v1 (queue, history, telemetry, status)")
     }
 
-    // --- Cossos JSON segons l'especificació OpenAPI --------------------------
+    // --- Cossos JSON segons l'especificacio OpenAPI --------------------------
 
     private fun queueJson(): Pair<Int, Any?> {
         val snapshot = queue()
@@ -84,7 +84,7 @@ class HttpApiServer(
         val limitParam = query(exchange)["limit"]
         val limit = limitParam?.toIntOrNull()
         if (limitParam != null && (limit == null || limit !in 1..1000)) {
-            return 400 to errorBody(400, "El paràmetre 'limit' ha de ser un enter entre 1 i 1000")
+            return 400 to errorBody(400, "El parametre 'limit' ha de ser un enter entre 1 i 1000")
         }
         val entries = history.snapshot(limit).map(::entryJson)
         return 200 to mapOf("total" to entries.size, "entries" to entries)
@@ -132,7 +132,7 @@ class HttpApiServer(
         try {
             if (exchange.requestMethod != "GET") {
                 exchange.responseHeaders.add("Allow", "GET")
-                sendJson(exchange, 405, errorBody(405, "Mètode no permès: només GET"))
+                sendJson(exchange, 405, errorBody(405, "Metode no permes: nomes GET"))
                 return
             }
             val (status, value) = body()
@@ -155,7 +155,7 @@ class HttpApiServer(
     private fun serveOpenApi(exchange: HttpExchange) {
         val bytes = javaClass.getResourceAsStream("/openapi/openapi.yaml")?.use { it.readBytes() }
         if (bytes == null) {
-            sendJson(exchange, 404, errorBody(404, "Especificació no disponible"))
+            sendJson(exchange, 404, errorBody(404, "Especificacio no disponible"))
             return
         }
         exchange.responseHeaders.set("Content-Type", "application/yaml; charset=utf-8")

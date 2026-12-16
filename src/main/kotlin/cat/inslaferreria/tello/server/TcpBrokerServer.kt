@@ -15,7 +15,7 @@ import javax.net.ssl.SSLServerSocket
 import javax.net.ssl.SSLSocket
 
 /**
- * RA3 + RA5 · Servidor TCP segur (SSLServerSocket) per als clients.
+ * RA3 + RA5 - Servidor TCP segur (SSLServerSocket) per als clients.
  *
  * Una corrutina accepta connexions i, per a cada client, n'arrenca una altra
  * amb la seva [ClientSession]. Totes pengen del mateix `scope` (SupervisorJob),
@@ -51,7 +51,7 @@ class TcpBrokerServer(
                 val id = "C%03d".format(counter.incrementAndGet())
                 val session = ClientSession(socket, id, ctx)
                 sessions[id] = session
-                Log.info(TAG, "[$id] Nova connexió des de ${session.remote}")
+                Log.info(TAG, "[$id] Nova connexio des de ${session.remote}")
                 scope.launch {
                     try {
                         session.run()
@@ -67,7 +67,7 @@ class TcpBrokerServer(
         sessions.values.forEach { it.notifyShutdown() }
         runCatching { serverSocket.close() }
         acceptJob?.cancel()
-        // Donem un instant perquè el BYE surti abans de tancar els sockets.
+        // Donem un instant perque el BYE surti abans de tancar els sockets.
         Thread.sleep(200)
         sessions.values.forEach { it.close() }
         Log.info(TAG, "Servidor TLS aturat")

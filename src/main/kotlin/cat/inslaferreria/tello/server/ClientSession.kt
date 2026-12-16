@@ -23,7 +23,7 @@ import java.net.SocketTimeoutException
 import java.nio.charset.StandardCharsets
 import javax.net.ssl.SSLSocket
 
-/** Dependències compartides que necessita cada sessió de client. */
+/** Dependencies compartides que necessita cada sessio de client. */
 class BrokerContext(
     val mode: DroneMode,
     val users: UserStore,
@@ -35,14 +35,14 @@ class BrokerContext(
 )
 
 /**
- * Sessió d'un client connectat per TCP/TLS.
+ * Sessio d'un client connectat per TCP/TLS.
  *
- * Cada sessió és una corrutina que llegeix ordres línia a línia. Les escriptures
- * cap al client passen per un [Channel] i una única corrutina escriptora, de manera
+ * Cada sessio es una corrutina que llegeix ordres linia a linia. Les escriptures
+ * cap al client passen per un [Channel] i una unica corrutina escriptora, de manera
  * que la telemetria, els canvis de cua i les respostes no s'entrellacen mai.
  *
  * Rols:
- * - **Observador**: autenticat, rep telemetria i l'estat de la cua, però no pot volar.
+ * - **Observador**: autenticat, rep telemetria i l'estat de la cua, pero no pot volar.
  * - **Pilot actiu**: ha rebut un token UUID i el pot fer servir fins que caduqui.
  */
 class ClientSession(
@@ -72,11 +72,11 @@ class ClientSession(
                 socket.soTimeout = HANDSHAKE_TIMEOUT_MS
                 socket.startHandshake()
             }
-            Log.info(TAG, "[$id] Connexió TLS establerta amb $remote (${socket.session.protocol}, ${socket.session.cipherSuite})")
+            Log.info(TAG, "[$id] Connexio TLS establerta amb $remote (${socket.session.protocol}, ${socket.session.cipherSuite})")
             val reader = BufferedReader(InputStreamReader(socket.inputStream, StandardCharsets.UTF_8))
             send(Protocol.welcome(ctx.mode.name))
 
-            // El temps del handshake és curt; per escriure usuari i contrasenya se'n dona més.
+            // El temps del handshake es curt; per escriure usuari i contrasenya se'n dona mes.
             socket.soTimeout = LOGIN_TIMEOUT_MS
             val user = authenticate(reader) ?: return@coroutineScope
             username = user
@@ -90,7 +90,7 @@ class ClientSession(
                 val line = try {
                     withContext(Dispatchers.IO) { reader.readLine() }
                 } catch (_: SocketTimeoutException) {
-                    Log.warn(TAG, "[$id] $user inactiu més de ${IDLE_TIMEOUT_MS / 1000} s: es tanca la connexió")
+                    Log.warn(TAG, "[$id] $user inactiu mes de ${IDLE_TIMEOUT_MS / 1000} s: es tanca la connexio")
                     null
                 } ?: break
 
@@ -99,7 +99,7 @@ class ClientSession(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.warn(TAG, "[$id] Connexió finalitzada: ${e::class.simpleName} ${e.message ?: ""}")
+            Log.warn(TAG, "[$id] Connexio finalitzada: ${e::class.simpleName} ${e.message ?: ""}")
         } finally {
             background.forEach { it.cancel() }
             grantWaiter?.cancel()
@@ -109,19 +109,19 @@ class ClientSession(
                 writerJob.join()
             }
             runCatching { socket.close() }
-            Log.info(TAG, "[$id] Sessió de ${username ?: "(sense autenticar)"} tancada")
+            Log.info(TAG, "[$id] Sessio de ${username ?: "(sense autenticar)"} tancada")
         }
     }
 
-    // --- Autenticació -----------------------------------------------------------
+    // --- Autenticacio -----------------------------------------------------------
 
     private suspend fun authenticate(reader: BufferedReader): String? {
         repeat(MAX_LOGIN_ATTEMPTS) { attempt ->
             val line = try {
                 withContext(Dispatchers.IO) { reader.readLine() }
             } catch (_: SocketTimeoutException) {
-                Log.warn(TAG, "[$id] Temps d'inici de sessió exhaurit (${LOGIN_TIMEOUT_MS / 1000} s)")
-                send("${Protocol.BYE} temps d'inici de sessió exhaurit")
+                Log.warn(TAG, "[$id] Temps d'inici de sessio exhaurit (${LOGIN_TIMEOUT_MS / 1000} s)")
+                send("${Protocol.BYE} temps d'inici de sessio exhaurit")
                 return null
             } ?: return null
             val parts = line.trim().split(Regex("\\s+"), limit = 3)
@@ -136,7 +136,7 @@ class ClientSession(
                 send("${Protocol.INFO} Rol observador. Envia REQUEST per demanar el torn de vol.")
                 return user
             }
-            Log.warn(TAG, "[$id] Autenticació fallida per a '$user' (intent ${attempt + 1}/$MAX_LOGIN_ATTEMPTS)")
+            Log.warn(TAG, "[$id] Autenticacio fallida per a '$user' (intent ${attempt + 1}/$MAX_LOGIN_ATTEMPTS)")
             send("${Protocol.AUTH_FAIL} usuari o contrasenya incorrectes")
         }
         send("${Protocol.BYE} massa intents fallits")
@@ -145,7 +145,7 @@ class ClientSession(
 
     // --- Processament d'ordres --------------------------------------------------
 
-    /** Retorna `false` quan el client vol tancar la sessió. */
+    /** Retorna `false` quan el client vol tancar la sessio. */
     private suspend fun handle(user: String, line: String): Boolean {
         if (line.isEmpty()) return true
         val keyword = line.substringBefore(' ').substringBefore(':').substringBefore(';').uppercase()
@@ -178,13 +178,13 @@ class ClientSession(
         send(Protocol.queued(request.position))
         if (grantWaiter?.isActive == true) return
 
-        // Espera asíncrona del torn: la sessió continua atenent ordres mentrestant.
+        // Espera asincrona del torn: la sessio continua atenent ordres mentrestant.
         grantWaiter = sessionScope.launch {
             try {
                 val grant = request.grant.await()
                 send(Protocol.granted(grant.token, grant.remainingSeconds()))
             } catch (_: CancellationException) {
-                // El client ha sortit de la cua o el servidor s'està aturant.
+                // El client ha sortit de la cua o el servidor s'esta aturant.
             }
         }
     }
@@ -232,9 +232,9 @@ class ClientSession(
         ctx.history.record(user, id, "release", CommandStatus.EXECUTED, "torn alliberat")
     }
 
-    // --- Corrutines de difusió --------------------------------------------------
+    // --- Corrutines de difusio --------------------------------------------------
 
-    /** Difon la telemetria del SharedFlow, com a màxim una captura per segon. */
+    /** Difon la telemetria del SharedFlow, com a maxim una captura per segon. */
     private suspend fun telemetryLoop() {
         ctx.telemetry.flow.conflate().collect { t ->
             if (telemetryEnabled) send("${Protocol.TELEMETRY} ${t.toProtocolLine()}")
@@ -275,7 +275,7 @@ class ClientSession(
         outbound.trySend("${Protocol.BYE} servidor aturant-se")
     }
 
-    /** Única corrutina que escriu al socket (s'executa a Dispatchers.IO). */
+    /** Unica corrutina que escriu al socket (s'executa a Dispatchers.IO). */
     private suspend fun writerLoop() {
         val writer = BufferedWriter(OutputStreamWriter(socket.outputStream, StandardCharsets.UTF_8))
         try {
@@ -286,7 +286,7 @@ class ClientSession(
             }
             writer.flush()
         } catch (_: Exception) {
-            // El socket s'ha tancat: la sessió acabarà pel seu compte.
+            // El socket s'ha tancat: la sessio acabara pel seu compte.
         }
     }
 
@@ -298,9 +298,9 @@ class ClientSession(
         const val TAG = "SESSION"
         const val MAX_LOGIN_ATTEMPTS = 3
         const val HANDSHAKE_TIMEOUT_MS = 15_000
-        /** Temps màxim per enviar LOGIN un cop establert el canal TLS. */
+        /** Temps maxim per enviar LOGIN un cop establert el canal TLS. */
         const val LOGIN_TIMEOUT_MS = 120_000
-        /** El client envia PING cada 15 s; sense trànsit en 45 s es considera connexió perduda. */
+        /** El client envia PING cada 15 s; sense transit en 45 s es considera connexio perduda. */
         const val IDLE_TIMEOUT_MS = 45_000
         const val TELEMETRY_PERIOD_MS = 1_000L
     }

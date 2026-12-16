@@ -9,7 +9,7 @@ import java.net.InetAddress
 import java.nio.charset.StandardCharsets
 
 /**
- * RA1 · Auto-detecció de maquinari.
+ * RA1 - Auto-deteccio de maquinari.
  *
  * Envia l'ordre `command` a la IP fixa del Tello (192.168.10.1:8889) amb un
  * temps d'espera curt. Si respon `ok`, hi ha un dron real a la xarxa Wi-Fi.

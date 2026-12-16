@@ -20,7 +20,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Clients <-----------> [ Broker ] ------------------------------> Dron / Simulador
  *                          |   ^-------------------------------------- UDP 8890 (telemetria)
  *                HTTP 8080 |
- *  Supervisió <------------+
+ *  Supervisio <------------+
  * ```
  */
 class BrokerServer(private val config: ServerConfig) {
@@ -42,24 +42,24 @@ class BrokerServer(private val config: ServerConfig) {
     private lateinit var users: UserStore
 
     suspend fun start() {
-        Log.info(TAG, "=== Tello Mission Control Hub · Servidor Central Broker ===")
+        Log.info(TAG, "=== Tello Mission Control Hub - Servidor Central Broker ===")
 
-        // RA5: usuaris i material criptogràfic
+        // RA5: usuaris i material criptografic
         users = UserStore(config.usersFile).load()
         TlsConfig.ensureKeyMaterial(config.tlsDir, config.keystorePassword, config.tlsExtraNames)
 
-        // RA1: auto-detecció del dron real o llançament del simulador
+        // RA1: auto-deteccio del dron real o llansament del simulador
         mode = config.forcedMode ?: if (
             DeviceDetector(config.telloHost, config.telloCommandPort, config.detectTimeoutMs).isRealDronePresent()
         ) DroneMode.REAL else DroneMode.SIMULATION
 
         val droneHost = when (mode) {
             DroneMode.REAL -> {
-                Log.info(TAG, "MODE REAL: les ordres s'encaminen al Tello físic ${config.telloHost}")
+                Log.info(TAG, "MODE REAL: les ordres s'encaminen al Tello fisic ${config.telloHost}")
                 config.telloHost
             }
             DroneMode.SIMULATION -> {
-                Log.info(TAG, "MODE SIMULACIÓ: s'arrenca el simulador UDP com a procés fill")
+                Log.info(TAG, "MODE SIMULACIO: s'arrenca el simulador UDP com a proces fill")
                 simulator = SimulatorProcess(config.telloCommandPort, config.telloStatePort, scope).also { it.start() }
                 "127.0.0.1"
             }
@@ -107,7 +107,7 @@ class BrokerServer(private val config: ServerConfig) {
                 delay(1_000)
             }
         }
-        throw IllegalStateException("No s'ha pogut establir comunicació amb el dron a ${drone.target}")
+        throw IllegalStateException("No s'ha pogut establir comunicacio amb el dron a ${drone.target}")
     }
 
     /** Text per a l'ordre `status` de la consola del servidor. */
@@ -118,7 +118,7 @@ class BrokerServer(private val config: ServerConfig) {
             append("Mode: $mode | Clients: ${tcp.connectedClients} | ")
             append("Pilot: ${q.pilot?.let { "${it.username} (${it.remainingSeconds()} s)" } ?: "-"} | ")
             append("Cua: ${q.waiting.joinToString { it.username }.ifEmpty { "buida" }} | ")
-            append("Bateria: ${t?.battery?.let { "$it%" } ?: "?"} | Alçada: ${t?.height ?: "?"} cm | ")
+            append("Bateria: ${t?.battery?.let { "$it%" } ?: "?"} | Alsada: ${t?.height ?: "?"} cm | ")
             append("En vol: ${drone.flying.get()}")
         }
     }
@@ -127,14 +127,14 @@ class BrokerServer(private val config: ServerConfig) {
 
     /**
      * Aturada controlada (la crida l'ordre `quit` o el shutdown hook de la JVM).
-     * És idempotent: només s'executa una vegada.
+     * Es idempotent: nomes s'executa una vegada.
      */
     suspend fun stop() {
         if (!stopped.compareAndSet(false, true)) return
         Log.info(TAG, "Aturant el broker...")
 
         if (::drone.isInitialized && drone.flying.get()) {
-            Log.warn(TAG, "El dron està en vol: aterratge de seguretat")
+            Log.warn(TAG, "El dron esta en vol: aterratge de seguretat")
             withTimeoutOrNull(20_000) { runCatching { drone.send("land") } }
         }
         if (::turns.isInitialized) turns.shutdown()
