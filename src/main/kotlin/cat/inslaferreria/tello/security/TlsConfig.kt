@@ -2,6 +2,9 @@ package cat.inslaferreria.tello.security
 
 import cat.inslaferreria.tello.common.Log
 import java.io.File
+import java.net.Inet4Address
+import java.net.InetAddress
+import java.net.NetworkInterface
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.KeyStore
@@ -26,16 +29,69 @@ object TlsConfig {
     private const val ALIAS = "tello-hub"
     const val KEYSTORE_FILE = "server-keystore.p12"
     const val TRUSTSTORE_FILE = "client-truststore.p12"
+    private const val SAN_FILE = "certificate-names.txt"
+    private val IPV4 = Regex("""\d{1,3}(\.\d{1,3}){3}""")
+    private val DNS_NAME = Regex("[A-Za-z0-9]([A-Za-z0-9.-]{0,252})")
     val PROTOCOLS = arrayOf("TLSv1.3", "TLSv1.2")
 
-    /** Garanteix que existeixen el magatzem del servidor i el de confiança del client. */
-    fun ensureKeyMaterial(dir: Path, password: String) {
+    /**
+     * Garanteix que existeixen el magatzem del servidor i el de confiança del client.
+     *
+     * El certificat inclou `localhost`, `127.0.0.1` i totes les IP d'aquest ordinador,
+     * perquè els clients es puguin connectar també des d'altres equips de la xarxa.
+     * Si les IP han canviat (p. ex. en connectar-se a la Wi-Fi del Tello), el
+     * certificat es torna a generar i cal copiar de nou el magatzem de confiança.
+     */
+    fun ensureKeyMaterial(dir: Path, password: String, extraNames: List<String> = emptyList()) {
         Files.createDirectories(dir)
         val keystore = dir.resolve(KEYSTORE_FILE)
-        if (!Files.exists(keystore)) generateKeystore(keystore, password)
-
         val truststore = dir.resolve(TRUSTSTORE_FILE)
+        val sanFile = dir.resolve(SAN_FILE)
+
+        val names = subjectAltNames(extraNames)
+        val previous = if (Files.exists(sanFile)) Files.readString(sanFile).trim() else null
+        val current = names.joinToString(",")
+
+        if (Files.exists(keystore) && previous != current) {
+            Log.info(TAG, "Les adreces de l'equip han canviat: es regenera el certificat")
+            Files.deleteIfExists(keystore)
+            Files.deleteIfExists(truststore)
+        }
+        if (!Files.exists(keystore)) {
+            generateKeystore(keystore, password, current)
+            Files.writeString(sanFile, current)
+        }
         if (!Files.exists(truststore)) exportTruststore(keystore, truststore, password)
+
+        Log.info(TAG, "Certificat vàlid per a: ${names.joinToString { it.substringAfter(':') }}")
+    }
+
+    /**
+     * Noms alternatius (SAN) del certificat: `localhost`, `127.0.0.1`, el nom de l'equip
+     * i totes les adreces IPv4 de les interfícies actives, més els noms de [extra].
+     */
+    fun subjectAltNames(extra: List<String> = emptyList()): List<String> {
+        val names = linkedSetOf("dns:localhost", "ip:127.0.0.1")
+        runCatching { InetAddress.getLocalHost().hostName }.getOrNull()
+            ?.takeIf { DNS_NAME.matches(it) }
+            ?.let { names += "dns:$it" }
+        runCatching {
+            NetworkInterface.getNetworkInterfaces().toList()
+                .filter { it.isUp && !it.isLoopback }
+                .flatMap { it.inetAddresses.toList() }
+                .filterIsInstance<Inet4Address>()
+                .map { it.hostAddress }
+                .sorted()
+                .forEach { names += "ip:$it" }
+        }
+        extra.map { it.trim() }.filter { it.isNotEmpty() }.forEach { name ->
+            when {
+                IPV4.matches(name) -> names += "ip:$name"
+                DNS_NAME.matches(name) -> names += "dns:$name"
+                else -> Log.warn(TAG, "Nom no vàlid per al certificat, s'ignora: $name")
+            }
+        }
+        return names.toList()
     }
 
     fun serverContext(dir: Path, password: String): SSLContext {
@@ -67,7 +123,7 @@ object TlsConfig {
             Files.newInputStream(path).use { load(it, password.toCharArray()) }
         }
 
-    private fun generateKeystore(keystore: Path, password: String) {
+    private fun generateKeystore(keystore: Path, password: String, sanList: String) {
         val keytool = File(System.getProperty("java.home"), "bin" + File.separator + keytoolExecutable()).path
         Log.info(TAG, "Generant certificat autosignat amb keytool a $keystore")
         val process = ProcessBuilder(
@@ -76,7 +132,7 @@ object TlsConfig {
             "-keyalg", "RSA", "-keysize", "2048",
             "-validity", "365",
             "-dname", "CN=localhost, OU=DAM, O=Tello Mission Control Hub, C=ES",
-            "-ext", "SAN=dns:localhost,ip:127.0.0.1",
+            "-ext", "SAN=$sanList",
             "-storetype", "PKCS12",
             "-keystore", keystore.toString(),
             "-storepass", password,

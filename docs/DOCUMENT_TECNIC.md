@@ -130,6 +130,10 @@ flowchart TB
 - **Watchdog**: cada segon comprova (1) si fa més de 5 s que no arriba telemetria
   amb el dron en vol, (2) si la telemetria diu que ja és a terra i (3) si el dron vola
   sense pilot durant 10 s. En els casos 1 i 3 envia `land` i ho registra a l'historial.
+- **Manteniment de vol**: el Tello aterra sol si passa 15 s sense ordres. Mentre vola,
+  la corrutina `DroneKeepAlive` envia `battery?` si fa més de 10 s que no s'ha enviat res,
+  i el dron es queda suspès fins que el pilot actua. Si no hi ha pilot, el watchdog
+  l'aterra igualment als 10 s.
 - **Sessions mortes**: el client envia `PING` cada 15 s. Si el servidor no rep res en
   45 s, tanca la sessió i el torn s'allibera (`DISCONNECTED`).
 
@@ -220,9 +224,11 @@ Altres mètodes retornen `405` i les rutes desconegudes `404`, sempre amb el cos
   es calcula igualment un hash, perquè el temps de resposta no reveli quins usuaris hi ha.
 - **Confidencialitat en xarxa**: tot el trànsit TCP passa per `SSLServerSocket`/`SSLSocket`
   amb TLS 1.3 o 1.2. La primera execució genera amb `keytool` un certificat RSA 2048
-  autosignat (SAN `localhost`, `127.0.0.1`) i exporta el certificat públic a
-  `client-truststore.p12`. El client verifica el certificat i el nom de l'amfitrió
-  (`endpointIdentificationAlgorithm = HTTPS`).
+  autosignat i exporta el certificat públic a `client-truststore.p12`. El certificat
+  inclou `localhost`, `127.0.0.1`, el nom de l'equip i totes les seves IPv4, de manera
+  que els clients es poden connectar des d'altres ordinadors de la xarxa. Si les IP
+  canvien, el certificat es regenera. El client verifica el certificat i el nom de
+  l'amfitrió (`endpointIdentificationAlgorithm = HTTPS`).
 - **Token de sessió**: `UUID.randomUUID()` (122 bits aleatoris) generat pel servidor en
   concedir el torn. `checkToken` exigeix que el token (1) hi sigui, (2) coincideixi amb el
   vigent, (3) pertanyi a la mateixa sessió TCP i (4) no hagi caducat. Si no, l'ordre es

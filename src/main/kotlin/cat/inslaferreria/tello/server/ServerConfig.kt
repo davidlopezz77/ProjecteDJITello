@@ -28,6 +28,8 @@ data class ServerConfig(
     val noPilotLandMs: Long = 10_000,
     val dataDir: Path = Paths.get("data"),
     val keystorePassword: String = System.getenv("TELLO_KEYSTORE_PASSWORD") ?: "tello-hub-dev",
+    /** Noms o IP addicionals per al certificat TLS (`--tls-names nom1,192.168.1.50`). */
+    val tlsExtraNames: List<String> = emptyList(),
 ) {
     val usersFile: Path get() = dataDir.resolve("users.db")
     val tlsDir: Path get() = dataDir.resolve("tls")
@@ -62,6 +64,8 @@ data class ServerConfig(
                 },
                 sessionTtlSeconds = opt("ttl")?.toLongOrNull() ?: defaults.sessionTtlSeconds,
                 dataDir = opt("data-dir")?.let { Paths.get(it) } ?: defaults.dataDir,
+                tlsExtraNames = opt("tls-names")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }
+                    ?: defaults.tlsExtraNames,
             )
         }
     }

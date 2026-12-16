@@ -36,6 +36,7 @@ class BrokerServer(private val config: ServerConfig) {
     private lateinit var turns: TurnManager
     private lateinit var history: CommandHistory
     private lateinit var watchdog: Watchdog
+    private lateinit var keepAlive: DroneKeepAlive
     private lateinit var tcp: TcpBrokerServer
     private lateinit var http: HttpApiServer
     private lateinit var users: UserStore
@@ -45,7 +46,7 @@ class BrokerServer(private val config: ServerConfig) {
 
         // RA5: usuaris i material criptogràfic
         users = UserStore(config.usersFile).load()
-        TlsConfig.ensureKeyMaterial(config.tlsDir, config.keystorePassword)
+        TlsConfig.ensureKeyMaterial(config.tlsDir, config.keystorePassword, config.tlsExtraNames)
 
         // RA1: auto-detecció del dron real o llançament del simulador
         mode = config.forcedMode ?: if (
@@ -74,6 +75,7 @@ class BrokerServer(private val config: ServerConfig) {
         turns = TurnManager(scope, config.sessionTtlSeconds)
         watchdog = Watchdog(scope, drone, telemetry, turns, history, config.telemetryLossMs, config.noPilotLandMs)
             .also { it.start() }
+        keepAlive = DroneKeepAlive(scope, drone).also { it.start() }
 
         // RA3 + RA5: servidor TCP xifrat
         val context = BrokerContext(mode, users, turns, drone, telemetry, history, config.sessionTtlSeconds)
@@ -137,6 +139,7 @@ class BrokerServer(private val config: ServerConfig) {
         }
         if (::turns.isInitialized) turns.shutdown()
         if (::watchdog.isInitialized) watchdog.stop()
+        if (::keepAlive.isInitialized) keepAlive.stop()
         if (::tcp.isInitialized) tcp.close()
         if (::http.isInitialized) http.close()
         if (::telemetry.isInitialized) telemetry.close()
