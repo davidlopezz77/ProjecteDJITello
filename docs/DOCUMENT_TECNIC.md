@@ -130,6 +130,10 @@ flowchart TB
 - **Watchdog**: cada segon comprova (1) si fa més de 5 s que no arriba telemetria
   amb el dron en vol, (2) si la telemetria diu que ja és a terra i (3) si el dron vola
   sense pilot durant 10 s. En els casos 1 i 3 envia `land` i ho registra a l'historial.
+- **Manteniment de vol**: el Tello aterra sol si passa 15 s sense ordres. Mentre vola,
+  la corrutina `DroneKeepAlive` envia `battery?` si fa més de 10 s que no s'ha enviat res,
+  i el dron es queda suspès fins que el pilot actua. Si no hi ha pilot, el watchdog
+  l'aterra igualment als 10 s.
 - **Sessions mortes**: el client envia `PING` cada 15 s. Si el servidor no rep res en
   45 s, tanca la sessió i el torn s'allibera (`DISCONNECTED`).
 
