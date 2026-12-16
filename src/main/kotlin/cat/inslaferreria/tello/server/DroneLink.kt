@@ -9,6 +9,7 @@ import java.io.Closeable
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.SocketTimeoutException
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.atomic.AtomicBoolean
@@ -26,10 +27,12 @@ class DroneException(message: String, cause: Throwable? = null) : Exception(mess
 class DroneLink(
     host: String,
     private val port: Int,
+    /** Port local fix (0 = qualsevol). Amb el dron real ha de coincidir amb el de la deteccio. */
+    localPort: Int = 0,
 ) : Closeable {
 
     private val address: InetAddress = InetAddress.getByName(host)
-    private val socket = DatagramSocket()
+    private val socket = bindSocket(localPort)
     private val mutex = Mutex()
 
     /** Estat de vol segons les ordres acceptades pel dron. */
@@ -109,7 +112,14 @@ class DroneLink(
         socket.close()
     }
 
-    private companion object {
-        const val TAG = "UDP-8889"
+    companion object {
+        private const val TAG = "UDP-8889"
+
+        /** Crea un socket UDP enllacat al port local indicat (es pot reutilitzar tot seguit). */
+        fun bindSocket(localPort: Int): DatagramSocket =
+            DatagramSocket(null).apply {
+                reuseAddress = true
+                bind(InetSocketAddress(localPort))
+            }
     }
 }

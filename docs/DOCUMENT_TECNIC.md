@@ -131,7 +131,7 @@ flowchart TB
   amb el dron en vol, (2) si la telemetria diu que ja és a terra i (3) si el dron vola
   sense pilot durant 10 s. En els casos 1 i 3 envia `land` i ho registra a l'historial.
 - **Manteniment de vol**: el Tello aterra sol si passa 15 s sense ordres. Mentre vola,
-  la corrutina `DroneKeepAlive` envia `battery?` si fa més de 10 s que no s'ha enviat res,
+  la corrutina `DroneKeepAlive` envia `command` (no mou el dron) si fa més de 10 s que no s'ha enviat res,
   i el dron es queda suspès fins que el pilot actua. Si no hi ha pilot, el watchdog
   l'aterra igualment als 10 s.
 - **Sessions mortes**: el client envia `PING` cada 15 s. Si el servidor no rep res en
@@ -192,6 +192,9 @@ sequenceDiagram
 ### 4.2 Protocol UDP amb el Tello (SDK 2.0)
 
 - El broker envia `command` per activar el mode SDK i, després, les ordres de vol.
+  Totes surten del mateix port local (9000), igual que l'exemple oficial `Tello3.py`,
+  perquè el Tello respon pel mateix canal que va iniciar la sessió SDK.
+- Abans d'enlairar-se, el broker comprova que la bateria sigui com a mínim del 15 %.
   Cada ordre espera la resposta (`ok`, `error ...` o un valor) amb un temps d'espera
   segons el tipus: 20 s per enlairar o aterrar, 15 s per als moviments i 5 s per a les consultes.
 - Abans de cada ordre es descarten les respostes endarrerides d'ordres anteriors.
