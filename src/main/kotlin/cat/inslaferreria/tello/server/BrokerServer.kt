@@ -50,7 +50,8 @@ class BrokerServer(private val config: ServerConfig) {
 
         // RA1: auto-deteccio del dron real o llansament del simulador
         mode = config.forcedMode ?: if (
-            DeviceDetector(config.telloHost, config.telloCommandPort, config.detectTimeoutMs).isRealDronePresent()
+            DeviceDetector(config.telloHost, config.telloCommandPort, config.detectTimeoutMs, config.localCommandPort)
+                .isRealDronePresent()
         ) DroneMode.REAL else DroneMode.SIMULATION
 
         val droneHost = when (mode) {
@@ -67,7 +68,7 @@ class BrokerServer(private val config: ServerConfig) {
 
         // RA3: canals UDP
         telemetry = TelemetryReceiver(config.telloStatePort, scope).also { it.start() }
-        drone = DroneLink(droneHost, config.telloCommandPort)
+        drone = DroneLink(droneHost, config.telloCommandPort, config.localCommandPort)
         enterSdkModeWithRetry()
 
         // RA2: torns, historial i watchdog
@@ -107,7 +108,10 @@ class BrokerServer(private val config: ServerConfig) {
                 delay(1_000)
             }
         }
-        throw IllegalStateException("No s'ha pogut establir comunicacio amb el dron a ${drone.target}")
+        throw IllegalStateException(
+            "No s'ha pogut establir comunicacio amb el dron a ${drone.target}. " +
+                "Comprova que estigui ences, amb bateria, i que no hi hagi cap altre programa connectat al dron",
+        )
     }
 
     /** Text per a l'ordre `status` de la consola del servidor. */
