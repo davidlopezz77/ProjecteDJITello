@@ -17,17 +17,17 @@ data class Telemetry(
     val vgx: Int = 0,
     val vgy: Int = 0,
     val vgz: Int = 0,
-    /** Temperatura mínima en °C. */
+    /** Temperatura minima enC. */
     val templ: Int = 0,
-    /** Temperatura màxima en °C. */
+    /** Temperatura maxima enC. */
     val temph: Int = 0,
-    /** Distància ToF al terra en cm. */
+    /** Distancia ToF al terra en cm. */
     val tof: Int = 0,
-    /** Alçada en cm. */
+    /** Alsada en cm. */
     val height: Int = 0,
     /** Bateria en %. */
     val battery: Int = 0,
-    /** Baròmetre en cm. */
+    /** Barometre en cm. */
     val baro: Double = 0.0,
     /** Temps de motors en s. */
     val flightTime: Int = 0,
@@ -36,16 +36,16 @@ data class Telemetry(
     val agz: Double = 0.0,
     val receivedAt: Instant = Instant.now(),
 ) {
-    /** Mòdul de la velocitat a partir dels tres eixos. */
+    /** Modul de la velocitat a partir dels tres eixos. */
     val speed: Double
         get() = sqrt((vgx * vgx + vgy * vgy + vgz * vgz).toDouble())
 
-    /** Línia compacta per enviar als clients pel canal TCP. */
+    /** Linia compacta per enviar als clients pel canal TCP. */
     fun toProtocolLine(): String =
         "bat=$battery;h=$height;tof=$tof;templ=$templ;temph=$temph;" +
             "speed=${"%.1f".format(java.util.Locale.ROOT, speed)};yaw=$yaw;pitch=$pitch;roll=$roll;time=$flightTime"
 
-    /** Representació en el format original del Tello (la fa servir el simulador). */
+    /** Representacio en el format original del Tello (la fa servir el simulador). */
     fun toTelloString(): String =
         "pitch:$pitch;roll:$roll;yaw:$yaw;vgx:$vgx;vgy:$vgy;vgz:$vgz;templ:$templ;temph:$temph;" +
             "tof:$tof;h:$height;bat:$battery;baro:${"%.2f".format(java.util.Locale.ROOT, baro)};time:$flightTime;" +
@@ -55,7 +55,7 @@ data class Telemetry(
     companion object {
         /**
          * Converteix el text rebut del dron en un objecte [Telemetry].
-         * Retorna `null` si la cadena no conté cap camp reconegut.
+         * Retorna `null` si la cadena no conte cap camp reconegut.
          * Els camps desconeguts (p. ex. els del Mission Pad) s'ignoren.
          */
         fun parse(raw: String, receivedAt: Instant = Instant.now()): Telemetry? {

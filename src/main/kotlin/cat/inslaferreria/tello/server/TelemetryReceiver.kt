@@ -22,11 +22,11 @@ import java.nio.charset.StandardCharsets
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * RA2 + RA3 · Recepció contínua de telemetria pel port UDP 8890 i difusió amb SharedFlow.
+ * RA2 + RA3 - Recepcio continua de telemetria pel port UDP 8890 i difusio amb SharedFlow.
  *
- * Una única corrutina llegeix els datagrames; cada captura s'emet en un
+ * Una unica corrutina llegeix els datagrames; cada captura s'emet en un
  * [MutableSharedFlow] que poden recollir tants clients com calgui sense
- * bloquejar el receptor (si un client és lent, es descarten les captures més antigues).
+ * bloquejar el receptor (si un client es lent, es descarten les captures mes antigues).
  */
 class TelemetryReceiver(
     private val port: Int,
@@ -38,7 +38,7 @@ class TelemetryReceiver(
         bind(InetSocketAddress(this@TelemetryReceiver.port)) // dins d'apply, `port` seria el del socket
     }
 
-    /** Port realment enllaçat (útil als tests, on es fa servir el port 0). */
+    /** Port realment enllasat (util als tests, on es fa servir el port 0). */
     val localPort: Int get() = socket.localPort
 
     private val _flow = MutableSharedFlow<Telemetry>(
@@ -76,7 +76,7 @@ class TelemetryReceiver(
                 val telemetry = Telemetry.parse(raw) ?: continue
                 lastReceivedAt.set(System.currentTimeMillis())
                 _latest.value = telemetry
-                _flow.tryEmit(telemetry) // mai bloqueja gràcies a DROP_OLDEST
+                _flow.tryEmit(telemetry) // mai bloqueja gracies a DROP_OLDEST
                 if (++received == 1L) Log.info(TAG, "Primera telemetria rebuda: bat=${telemetry.battery}%")
             }
             Log.info(TAG, "Receptor de telemetria aturat")
