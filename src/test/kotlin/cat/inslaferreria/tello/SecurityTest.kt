@@ -1,6 +1,7 @@
 package cat.inslaferreria.tello
 
 import cat.inslaferreria.tello.security.PasswordHasher
+import cat.inslaferreria.tello.security.TlsConfig
 import cat.inslaferreria.tello.security.UserStore
 import java.nio.file.Files
 import kotlin.test.Test
@@ -23,6 +24,16 @@ class SecurityTest {
         val b = PasswordHasher.hash("secret")
         assertNotEquals(a.salt, b.salt)
         assertNotEquals(a.hash, b.hash)
+    }
+
+    @Test
+    fun `el certificat inclou localhost i els noms addicionals`() {
+        val names = TlsConfig.subjectAltNames(listOf("192.168.1.50", "tello-hub", "nom no valid!"))
+        assertTrue("dns:localhost" in names)
+        assertTrue("ip:127.0.0.1" in names)
+        assertTrue("ip:192.168.1.50" in names)
+        assertTrue("dns:tello-hub" in names)
+        assertFalse(names.any { it.contains("no valid") })
     }
 
     @Test
