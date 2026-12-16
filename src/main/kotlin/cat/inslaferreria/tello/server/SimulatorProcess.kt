@@ -13,14 +13,14 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /**
- * RA1 · Programació multiprocés.
+ * RA1 - Programacio multiproces.
  *
- * Llança el simulador UDP del Tello com a procés fill amb [ProcessBuilder]:
+ * Llansa el simulador UDP del Tello com a proces fill amb [ProcessBuilder]:
  * - Fa servir el mateix executable `java` i el mateix classpath que el broker.
- * - Uneix stderr amb stdout i el llegeix contínuament en una corrutina
- *   (així el buffer de la canonada no s'omple mai i el fill no es bloqueja).
+ * - Uneix stderr amb stdout i el llegeix continuament en una corrutina
+ *   (aixi el buffer de la canonada no s'omple mai i el fill no es bloqueja).
  * - Tanca l'stdin del fill, que no el necessita.
- * - [stop] atura el procés i els seus descendents sense deixar zombis.
+ * - [stop] atura el proces i els seus descendents sense deixar zombis.
  */
 class SimulatorProcess(
     private val commandPort: Int,
@@ -35,7 +35,7 @@ class SimulatorProcess(
     val pid: Long? get() = process?.pid()
     val isAlive: Boolean get() = process?.isAlive == true
 
-    /** Arrenca el procés i espera fins que el simulador anuncia que està llest. */
+    /** Arrenca el proces i espera fins que el simulador anuncia que esta llest. */
     suspend fun start(readyTimeoutMs: Long = 15_000) {
         val javaBin = File(System.getProperty("java.home"), "bin" + File.separator + javaExecutable()).path
         val classpath = System.getProperty("java.class.path")
@@ -49,15 +49,15 @@ class SimulatorProcess(
         )
 
         val builder = ProcessBuilder(command)
-            .redirectErrorStream(true) // stderr + stdout en un únic flux
-        Log.info(TAG, "Llançant simulador: java -cp <classpath> $SIMULATOR_MAIN --port $commandPort")
+            .redirectErrorStream(true) // stderr + stdout en un unic flux
+        Log.info(TAG, "Llansant simulador: java -cp <classpath> $SIMULATOR_MAIN --port $commandPort")
 
         val child = builder.start()
         process = child
         child.outputStream.close() // el simulador no llegeix stdin
-        Log.info(TAG, "Procés simulador iniciat (PID ${child.pid()})")
+        Log.info(TAG, "Proces simulador iniciat (PID ${child.pid()})")
 
-        // Consumidor de la sortida estàndard del fill.
+        // Consumidor de la sortida estandard del fill.
         outputReader = scope.launch(Dispatchers.IO) {
             try {
                 child.inputStream.bufferedReader(Charsets.UTF_8).useLines { lines ->
@@ -67,12 +67,12 @@ class SimulatorProcess(
                     }
                 }
             } catch (_: IOException) {
-                // La canonada s'ha tancat en aturar el procés fill: final normal de la lectura.
+                // La canonada s'ha tancat en aturar el proces fill: final normal de la lectura.
             }
         }
 
         child.onExit().thenAccept { p ->
-            Log.info(TAG, "Procés simulador (PID ${p.pid()}) finalitzat amb codi ${p.exitValue()}")
+            Log.info(TAG, "Proces simulador (PID ${p.pid()}) finalitzat amb codi ${p.exitValue()}")
             ready.completeExceptionally(IllegalStateException("El simulador s'ha aturat abans d'estar llest"))
         }
 
@@ -81,7 +81,7 @@ class SimulatorProcess(
         Log.info(TAG, "Simulador llest per rebre ordres a 127.0.0.1:$commandPort")
     }
 
-    /** Atura el simulador de manera ordenada; si no respon, el força. */
+    /** Atura el simulador de manera ordenada; si no respon, el forsa. */
     fun stop() {
         val child = process ?: return
         if (!child.isAlive) return
@@ -95,7 +95,7 @@ class SimulatorProcess(
             child.destroyForcibly().waitFor(2, TimeUnit.SECONDS)
         }
         outputReader?.cancel()
-        Log.info(TAG, "Simulador aturat. Cap procés fill pendent.")
+        Log.info(TAG, "Simulador aturat. Cap proces fill pendent.")
     }
 
     override fun close() = stop()

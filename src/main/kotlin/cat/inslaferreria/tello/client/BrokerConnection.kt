@@ -15,8 +15,8 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocket
 
 /**
- * Connexió TLS del client amb el broker (SSLSocket).
- * Verifica el certificat del servidor amb el magatzem de confiança i el nom de l'amfitrió.
+ * Connexio TLS del client amb el broker (SSLSocket).
+ * Verifica el certificat del servidor amb el magatzem de confiansa i el nom de l'amfitrio.
  */
 class BrokerConnection(
     private val host: String,
@@ -41,7 +41,7 @@ class BrokerConnection(
         writer = BufferedWriter(OutputStreamWriter(socket.outputStream, StandardCharsets.UTF_8))
     }
 
-    /** Llegeix la següent línia del servidor (`null` si la connexió s'ha tancat). */
+    /** Llegeix la seguent linia del servidor (`null` si la connexio s'ha tancat). */
     suspend fun readLine(): String? = withContext(Dispatchers.IO) {
         try {
             reader.readLine()

@@ -105,7 +105,7 @@ class TurnManagerTest {
             async(Dispatchers.Default) { turns.requestControl("C$i", "user$i") }
         }.awaitAll()
 
-        // Exactament un pilot i 49 clients en cua, cadascun amb una posició única.
+        // Exactament un pilot i 49 clients en cua, cadascun amb una posicio unica.
         assertEquals(1, requests.count { it.position == 0 })
         assertEquals((1..49).toList(), requests.map { it.position }.filter { it > 0 }.sorted())
         assertEquals(49, turns.snapshot.value.waiting.size)
