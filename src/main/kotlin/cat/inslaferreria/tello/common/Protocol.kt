@@ -37,6 +37,16 @@ object Protocol {
     const val TELLO_IP = "192.168.10.1"
     const val TELLO_COMMAND_PORT = 8889
     const val TELLO_STATE_PORT = 8890
+
+    /**
+     * Port local des d'on el broker envia les ordres al dron (el mateix que fa servir
+     * l'exemple oficial Tello3.py). El Tello respon a l'adresa i port que li van enviar
+     * `command` primer, per aixo la deteccio i les ordres han de sortir del mateix port.
+     */
+    const val LOCAL_COMMAND_PORT = 9000
+
+    /** Bateria minima (%) per permetre l'enlairament. */
+    const val MIN_TAKEOFF_BATTERY = 15
     const val DEFAULT_TLS_PORT = 9443
     const val DEFAULT_HTTP_PORT = 8080
 
